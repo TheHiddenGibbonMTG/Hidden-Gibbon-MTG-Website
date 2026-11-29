@@ -1,8 +1,22 @@
 {
   "videos": [
     {
+      "id": "rv-rP6tkItU",
+      "title": "Princess Irulan Corrino | Gibbon's Commander of the Day | #MTG #EDH #Commander",
+      "published": "2026-11-29T18:00:38+00:00",
+      "url": "https://www.youtube.com/watch?v=rv-rP6tkItU",
+      "image": "https://i.ytimg.com/vi/rv-rP6tkItU/hqdefault.jpg"
+    },
+    {
+      "id": "PyvM3_SGli8",
+      "title": "Princess Irulan Corrino | Draw, Drain | MTG Commander Deck Tech | Episode 277",
+      "published": "2026-11-29T18:00:29+00:00",
+      "url": "https://www.youtube.com/watch?v=PyvM3_SGli8",
+      "image": "https://i.ytimg.com/vi/PyvM3_SGli8/hqdefault.jpg"
+    },
+    {
       "id": "rHvIn3n9k9o",
-      "title": "Chani, Blade of Sietch Tabr | Landfall, Ping, Aggro | MTG Commander Deck Tech | Viewer Request",
+      "title": "Chani, Blade of Sietch Tabr | Landfall, Ping, Aggro | MTG Commander Deck Tech | 276",
       "published": "2026-11-25T18:00:39+00:00",
       "url": "https://www.youtube.com/watch?v=rHvIn3n9k9o",
       "image": "https://i.ytimg.com/vi/rHvIn3n9k9o/hqdefault.jpg"
@@ -90,22 +104,8 @@
       "published": "2026-11-22T18:00:26+00:00",
       "url": "https://www.youtube.com/watch?v=YFz8MIMt8FI",
       "image": "https://i.ytimg.com/vi/YFz8MIMt8FI/hqdefault.jpg"
-    },
-    {
-      "id": "Eedw6L0NHZw",
-      "title": "Gibbon's Card of the Day | Death is Irrelevant | Episode 334 | #MTG",
-      "published": "2026-11-22T06:00:30+00:00",
-      "url": "https://www.youtube.com/watch?v=Eedw6L0NHZw",
-      "image": "https://i.ytimg.com/vi/Eedw6L0NHZw/hqdefault.jpg"
-    },
-    {
-      "id": "Lxw6KvHR7PE",
-      "title": "Flopsie, Bumi’s Buddy | Big Creatures, Counters | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-11-21T18:00:23+00:00",
-      "url": "https://www.youtube.com/watch?v=Lxw6KvHR7PE",
-      "image": "https://i.ytimg.com/vi/Lxw6KvHR7PE/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-11-29T13:27:44.562131+00:00"
+  "updated_at": "2026-11-29T19:22:27.517562+00:00"
 }
