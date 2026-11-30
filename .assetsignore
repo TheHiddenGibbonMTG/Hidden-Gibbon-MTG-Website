@@ -1,0 +1,7 @@
+# Files Cloudflare should NOT put on the website (tools and settings, not pages)
+.git
+.github
+.assetsignore
+wrangler.jsonc
+README.md
+*.py
