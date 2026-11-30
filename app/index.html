@@ -8566,7 +8566,7 @@ function aboutView(){
   const li=(...k)=>h('li',{style:'margin:4px 0;line-height:1.5'},...k);
   const ul=(...k)=>h('ul',{style:'margin:0;padding-left:20px;max-width:72ch'},...k);
   const link=(t,u)=>h('a',{href:u,target:'_blank',rel:'noopener'},t);
-  wrap.append(pageHead('About','About, privacy and legal','Free for everyone, with no account, no ads and no tracking.',[h('button',{class:'btn',onclick:()=>go('home')},'Back to Home')]));
+  wrap.append(pageHead('About','About, privacy and legal','Free for everyone, with no account, no ads and no tracking.',[h('button',{class:'btn',onclick:()=>go('contact')},'Contact the Gibbon'),h('button',{class:'btn',onclick:()=>go('home')},'Back to Home')]));
   wrap.append(card('What this is',h('div',{class:'stack'},
     para('Hidden Gibbon Command is a free Commander companion made by Weston of The Hidden Gibbon MTG. It analyzes decks, tracks collections, runs a table with life and commander damage, explains rules, and lets you playtest. It is made so that nobody has to pay or sign up to use these tools.'),
     para('Version '+HG_VERSION+'. Also available for Android and Windows, and it runs in any web browser. It is meant to stay free and open.'))));
@@ -8598,6 +8598,35 @@ function aboutView(){
 }
 MODULES.about={render:aboutView};
 if(typeof ROUTE_NAMES!=='undefined')ROUTE_NAMES.about='About';
+
+/* ===== Contact the Gibbon: links to the channel, socials, deck sites, email, Discord and support ===== */
+const HG_CONTACT_EMAIL='thehiddengibbonmtg@gmail.com';
+const HG_CONTACT=[
+  ['YouTube','The Hidden Gibbon MTG channel: Commander videos and the historical series.','https://www.youtube.com/@hiddengibbonmtg','@hiddengibbonmtg'],
+  ['Discord','Chat with the community, share decks and ask for help.','https://discord.gg/wCWpRR5NXv','discord.gg/wCWpRR5NXv'],
+  ['Bluesky','Updates and short posts.','https://bsky.app/profile/thehiddengibbon.bsky.social','@thehiddengibbon.bsky.social'],
+  ['Twitter / X','Updates and short posts.','https://x.com/TheHiddenGibbon','@TheHiddenGibbon'],
+  ['Moxfield','Decklists on Moxfield.','https://moxfield.com/users/TheHiddenGibbon','TheHiddenGibbon'],
+  ['Archidekt','Decklists on Archidekt.','https://archidekt.com/u/TheHiddenGibbonMTG','TheHiddenGibbonMTG'],
+  ['Buy Me a Coffee','Optional. The apps stay free either way.','https://buymeacoffee.com/thehiddengibbonmtg','buymeacoffee.com/thehiddengibbonmtg'],
+  ['Hidden Gibbon website','Downloads for Windows and Android, and everything else the Gibbon makes.','https://thehiddengibbonmtg.github.io/Hidden-Gibbon-MTG-Website/index.html#apps','thehiddengibbonmtg.github.io']
+];
+function contactView(){
+  const wrap=h('div',{class:'page'});
+  wrap.append(pageHead('Contact','Contact the Gibbon','Questions, bug reports, deck ideas or just saying hi. Weston reads everything he can, but he is a full-time parent with a day job, so replies can take a while.',[h('button',{class:'btn',onclick:()=>go('about')},'About, privacy and legal'),h('button',{class:'btn',onclick:()=>go('home')},'Back to Home')]));
+  const mailBtn=h('a',{class:'btn',href:'mailto:'+HG_CONTACT_EMAIL},'Open in email app');
+  const copyBtn=h('button',{class:'btn',onclick:()=>{const done=()=>toast('Email address copied');try{navigator.clipboard.writeText(HG_CONTACT_EMAIL).then(done,()=>toast('Select the address and copy it by hand',true))}catch(e){toast('Select the address and copy it by hand',true)}}},'Copy address');
+  wrap.append(card('Email',h('div',{class:'stack'},
+    h('p',{style:'margin:0;max-width:72ch;line-height:1.55'},'For bug reports, include what you were doing, which device and browser you use, and the version number shown in the top bar.'),
+    h('div',{class:'row'},h('code',{style:'user-select:all;font-size:15px'},HG_CONTACT_EMAIL),mailBtn,copyBtn))));
+  wrap.append(card('Find the Gibbon online',h('div',{class:'stack'},
+    ...HG_CONTACT.map(c=>h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:12px'},
+      h('div',{style:'min-width:0'},h('b',{},c[0]),h('div',{class:'muted',style:'line-height:1.45'},c[1]),h('div',{class:'hint',style:'overflow-wrap:anywhere'},c[3])),
+      h('a',{class:'btn',href:c[2],target:'_blank',rel:'noopener noreferrer','aria-label':'Open '+c[0]+' in a new tab'},'Open'))))));
+  return wrap;
+}
+MODULES.contact={render:contactView};
+if(typeof ROUTE_NAMES!=='undefined')ROUTE_NAMES.contact='Contact';
 
 /* ===== v6.6: Custom cards. Upload a finished card image, type its rules text, and Deck Lab, the playtester and decklists treat it like a real card ===== */
 const CUSTK='hg.custom.v1';
@@ -10854,7 +10883,7 @@ function homeView(){
       h('div',{class:'kpi',style:'padding:6px'},h('span',{class:'l'},'Wishlist'),h('span',{class:'v'},String((c.wishlist||[]).length)),h('span',{class:'s'},'cards wanted')),
       h('div',{class:'kpi',style:'padding:6px'},h('span',{class:'l'},'Prices'),h('span',{class:'v',style:'font-size:18px'},ago(c.pricesAt)),h('span',{class:'s'},'auto-updates daily'))))));
   wrap.append(h('div',{class:'hint',style:'text-align:center'},'Card data and images from Scryfall. Unofficial fan tool, not affiliated with Wizards of the Coast. Back up your collection from its page.'));
-  wrap.append(h('div',{style:'display:flex;justify-content:center;padding:4px 0 12px'},h('button',{class:'btn',onclick:()=>go('about')},'About, privacy and legal')));
+  wrap.append(h('div',{style:'display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:4px 0 12px'},h('button',{class:'btn',onclick:()=>go('about')},'About, privacy and legal'),h('button',{class:'btn',onclick:()=>go('contact')},'Contact the Gibbon')));
   return wrap;
 }
 LAB.area='summary';
