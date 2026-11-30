@@ -5986,7 +5986,7 @@ async function sbFetchOne(url,opts,ms){
 /* Browsers block direct requests to Commander Spellbook from other websites, so the web version asks through
    Hidden Gibbon's small Cloudflare relay, which passes the card names along and returns the answer. It keeps nothing.
    The Android app asks directly (no browser rules apply there). Leave HG_SB_RELAY empty to always ask directly. */
-const HG_SB_RELAY='';
+const HG_SB_RELAY='https://hidden-gibbon-spellbook.hiddengibbonmtg.workers.dev';
 async function sbPost(cmdN,main){
   if(HG_SB_RELAY&&!sbNative()){
     try{const r=await sbFetchOne(HG_SB_RELAY.replace(/\/$/,'')+'/find-my-combos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({commanders:cmdN.map(n=>({card:n,quantity:1})),main})});
