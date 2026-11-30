@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "DAgEuIR4ACU",
+      "title": "Ms. Bumbleflower | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-11-30T18:00:28+00:00",
+      "url": "https://www.youtube.com/watch?v=DAgEuIR4ACU",
+      "image": "https://i.ytimg.com/vi/DAgEuIR4ACU/hqdefault.jpg"
+    },
+    {
+      "id": "8gcuQvUO7As",
+      "title": "Ms.  Bumbleflower | Group Hug, Counters | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-11-30T18:00:27+00:00",
+      "url": "https://www.youtube.com/watch?v=8gcuQvUO7As",
+      "image": "https://i.ytimg.com/vi/8gcuQvUO7As/hqdefault.jpg"
+    },
+    {
       "id": "dRy4PRdt8Rw",
       "title": "Gibbon's Card of the Day | Patron Wizard | Episode 337 | #MTG",
       "published": "2026-11-30T06:00:09+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-11-23T07:07:41+00:00",
       "url": "https://www.youtube.com/watch?v=FJe8XD6nkI8",
       "image": "https://i.ytimg.com/vi/FJe8XD6nkI8/hqdefault.jpg"
-    },
-    {
-      "id": "_ApzE1PgVDw",
-      "title": "Gibbon's Card of the Day | Consecrated Sphinx | Episode 335 | #MTG",
-      "published": "2026-11-23T06:00:05+00:00",
-      "url": "https://www.youtube.com/watch?v=_ApzE1PgVDw",
-      "image": "https://i.ytimg.com/vi/_ApzE1PgVDw/hqdefault.jpg"
-    },
-    {
-      "id": "2rakjbxXigY",
-      "title": "Paul Atreides, Ducal Heir | Gibbon's Commander of the Day | #MTG #EDH #Commander #Dune #SecretLair",
-      "published": "2026-11-22T18:00:32+00:00",
-      "url": "https://www.youtube.com/watch?v=2rakjbxXigY",
-      "image": "https://i.ytimg.com/vi/2rakjbxXigY/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-11-30T13:48:20.082322+00:00"
+  "updated_at": "2026-11-30T19:30:30.777904+00:00"
 }
