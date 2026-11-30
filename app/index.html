@@ -678,7 +678,7 @@ dialog.holo{border-radius:4px 16px 4px 16px}
 .rp-list{display:flex;flex-direction:column;gap:4px}
 .rp-row{display:grid;grid-template-columns:34px minmax(120px,1.2fr) 56px 58px 36px minmax(0,2fr);gap:10px;align-items:center;padding:5px 8px;border:1px solid var(--line);border-left:3px solid var(--vc);border-radius:8px;background:var(--panel);cursor:pointer;font-size:13px}
 .rp-row:hover{border-color:var(--vc)}.rp-wy{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:640px){.rp-grid{grid-template-columns:1fr}.rp-row{grid-template-columns:34px minmax(0,1fr) 58px 34px}.rp-cmc,.rp-wy{display:none}}
+@media (max-width:900px){.rp-grid{grid-template-columns:1fr}.rp-row{grid-template-columns:34px minmax(0,1fr) 58px 34px}.rp-cmc,.rp-wy{display:none}}
 
 /* ---- v5.8: scanner ---- */
 .sc select,.rp-sortsel{width:auto;max-width:100%;padding:5px 9px}
@@ -1177,6 +1177,8 @@ dialog.egg .zoom .oracle{color:var(--fg)}
 .dc-cb{position:relative;height:8px;background:var(--panel2);border-radius:4px}.dc-cb .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line2)}.dc-cb .bar{position:absolute;top:0;bottom:0;border-radius:4px}.dc-cb .up{background:#4fd8ae}.dc-cb .dn{background:#f27373}.dc-cv{text-align:right;font-variant-numeric:tabular-nums}
 .dc-best{color:var(--good);font-weight:600}.dc-swing td.c,.dc-swing th.c{text-align:center}
 .dc-tune summary{cursor:pointer;font-weight:600;padding:6px 0}.dc-slide{min-width:0}
+.sc-frame{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;justify-content:center}
+.sc-canvas{width:100%;max-width:900px;height:auto;border-radius:8px;display:block}
 
 </style></head>
 <body>
@@ -2694,7 +2696,7 @@ function seg(options,value,onchange){const wrap=h('div',{class:'seg',role:'tabli
 
 /* ===== Deck Lab ===== */
 const LAB={text:'',commander:'',commander2:'',format:'Auto',fmtName:'Commander',name:'',deckId:null,resolved:null,A:null,prev:null,sim:null,tab:'review',R:null,busy:false,progress:0,hand:null,pt:null,upg:{budget:'',res:{}}};
-const TAB_LIST=[['review','Report card'],['overview','Overview'],['strategy','Strategy'],['report','Card report'],['mana','Mana & simulation'],['comp','Composition'],['syn','Synergy'],['upg','Upgrades'],['cards','Cards'],['play','Playtest'],['mind','Mind'],['export','Export']];
+const TAB_LIST=[['review','Report card'],['overview','Overview'],['strategy','Strategy'],['report','Card report'],['mana','Mana & simulation'],['comp','Composition'],['syn','Synergy'],['upg','Upgrades'],['cards','Cards'],['play','Playtest'],['mind','Mind'],['export','Export'],['showcase','Showcase']];
 const ROLE_LABEL={ramp:'Ramp',draw:'Draw',removal:'Removal',sweeper:'Sweeper',counterspell:'Counter',tutor:'Tutor',protection:'Protection',recursion:'Recursion',finisher:'Finisher',tokens:'Tokens',answer:'Answer',rock:'Rock',dork:'Dork',landramp:'Land ramp',fastmana:'Fast mana',stax:'Stax',extraturn:'Extra turn',evasion:'Evasion'};
 
 const looseKey=s=>'~'+String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
@@ -2841,7 +2843,7 @@ function labSummaryBar(A){
 }
 function paintLabTab(){
   const box=$('#lab-tab');if(!box)return;box.innerHTML='';const A=LAB.A;
-  const fn={format:HGFmt.tabFormat,review:tabReview,strategy:tabStrategy,report:tabReport,overview:tabOverview,mana:tabMana,comp:tabComp,syn:tabSyn,upg:tabUpg,cards:tabCards,play:tabPlay,mind:tabMind,export:tabExport}[LAB.tab];
+  const fn={format:HGFmt.tabFormat,review:tabReview,strategy:tabStrategy,report:tabReport,overview:tabOverview,mana:tabMana,comp:tabComp,syn:tabSyn,upg:tabUpg,cards:tabCards,play:tabPlay,mind:tabMind,export:tabExport,showcase:tabShowcase}[LAB.tab];
   box.append(fn(A));
   if(LAB.tab==='syn')setTimeout(()=>drawConstellation(A),30);
 }
@@ -5983,25 +5985,22 @@ async function sbFetchOne(url,opts,ms){
   const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),ms||25000);try{return await fetch(url,{...opts,signal:ctl.signal})}finally{clearTimeout(to)}}
 /* One place that asks Commander Spellbook. If the browser refuses the JSON request outright (a cross-origin block), it tries once more
    as a plain-text request, which browsers send without the pre-check that is usually what fails. */
-/* Browsers block direct requests to Commander Spellbook from other websites, so the web version asks through
-   Hidden Gibbon's small Cloudflare relay, which passes the card names along and returns the answer. It keeps nothing.
-   The Android app asks directly (no browser rules apply there). Leave HG_SB_RELAY empty to always ask directly. */
-const HG_SB_RELAY='https://hidden-gibbon-spellbook.hiddengibbonmtg.workers.dev';
+const SB_RELAY='https://hidden-gibbon-spellbook.hiddengibbonmtg.workers.dev';
+let sbViaRelay=false;
 async function sbPost(cmdN,main){
-  if(HG_SB_RELAY&&!sbNative()){
-    try{const r=await sbFetchOne(HG_SB_RELAY.replace(/\/$/,'')+'/find-my-combos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({commanders:cmdN.map(n=>({card:n,quantity:1})),main})});
-      if(r.ok||r.status<500)return r}
-    catch(e){if(e&&e.name==='AbortError')throw e}
-  }
-  return sbPostDirect(cmdN,main)}
-async function sbPostDirect(cmdN,main){
-  const base='https://backend.commanderspellbook.com/find-my-combos';
   const asText=()=>cmdN.map(n=>'1 '+n).join('\n')+'\n\n'+main.map(m=>m.quantity+' '+m.card).join('\n');
-  let res;
-  try{res=await sbFetchOne(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({commanders:cmdN.map(n=>({card:n,quantity:1})),main})})}
-  catch(e){if(e&&e.name==='AbortError')throw e;res=await sbFetchOne(base,{method:'POST',headers:{'Content-Type':'text/plain'},body:asText()})}
-  if(!res.ok&&(res.status===400||res.status===415||res.status===422))res=await sbFetchOne(base,{method:'POST',headers:{'Content-Type':'text/plain'},body:asText()});
-  return res}
+  const body=JSON.stringify({commanders:cmdN.map(n=>({card:n,quantity:1})),main});
+  const tryBase=async base=>{
+    let res;
+    try{res=await sbFetchOne(base,{method:'POST',headers:{'Content-Type':'application/json'},body})}
+    catch(e){if(e&&e.name==='AbortError')throw e;res=await sbFetchOne(base,{method:'POST',headers:{'Content-Type':'text/plain'},body:asText()})}
+    if(!res.ok&&(res.status===400||res.status===415||res.status===422))res=await sbFetchOne(base,{method:'POST',headers:{'Content-Type':'text/plain'},body:asText()});
+    return res};
+  /* a relay we run (it only forwards card names) is the fallback for browsers that block the direct request */
+  sbViaRelay=false;
+  try{const r=await tryBase('https://backend.commanderspellbook.com/find-my-combos');if(r.ok)return r}catch(e){if(e&&e.name==='AbortError'&&0)throw e}
+  sbViaRelay=true;
+  return await tryBase(SB_RELAY+'/find-my-combos')}
 function sbWhy(e){const m=e&&e.name==='AbortError'?'it took too long':String(e&&e.message||e);
   return 'Could not reach Commander Spellbook: '+m+'. '+(location.protocol==='file:'?'A page opened from a downloads folder may be blocked by the browser; hosting the app (see the install notes) avoids that. ':'This device or browser may be blocking the site, or you may be offline. Try another network, then press Check now. ')+'The built-in finder still works.'}
 async function sbFetch(A){
@@ -6011,7 +6010,7 @@ async function sbFetch(A){
   if(!res.ok)throw new Error('Commander Spellbook answered with status '+res.status);
   let j=await res.json();const out=[],seen=new Set();sbCollect(j,out,seen,0);
   for(let page=0;page<3&&j&&typeof j.next==='string'&&/^https:\/\/backend\.commanderspellbook\.com\//.test(j.next);page++){
-    try{const r2=await sbFetchOne(j.next,{method:'GET'});if(!r2.ok)break;j=await r2.json();sbCollect(j,out,seen,0)}catch(e){break}}
+    try{const r2=await sbFetchOne(sbViaRelay?SB_RELAY+'/page?u='+encodeURIComponent(j.next):j.next,{method:'GET'});if(!r2.ok)break;j=await r2.json();sbCollect(j,out,seen,0)}catch(e){break}}
   out.sort((a,b)=>a.c.length-b.c.length);
   return out.slice(0,300);
 }
@@ -6055,7 +6054,7 @@ function sbBody(A){
     h('button',{class:'btn primary',disabled:SBS.busy,onclick:()=>{SBS.tried.delete(sbKeyOf(A));sbRun(A,true)}},e?'Check again':'Check now'),
     h('button',{class:'btn',onclick:()=>{Store.set(SBAUTO,!sbAutoOn());paintSbStatus()}},'Automatic check: '+(sbAutoOn()?'on':'off')),
     h('a',{class:'btn',href:'https://commanderspellbook.com/',target:'_blank',rel:'noopener'},'Open Commander Spellbook')));
-  out.push(h('div',{class:'hint'},'Only card names are sent to backend.commanderspellbook.com. Results are stored on this device for this exact list and merged with the built-in finder. The built-in list was written from memory; a combo marked "not in Commander Spellbook" is worth checking by hand. This connection was written from public documentation and has not been tested against the live site.'));
+  out.push(h('div',{class:'hint'},'Only card names are sent to backend.commanderspellbook.com (through the Hidden Gibbon relay on Cloudflare if your browser blocks the direct request). Results are stored on this device for this exact list and merged with the built-in finder. The built-in list was written from memory; a combo marked "not in Commander Spellbook" is worth checking by hand. This connection was written from public documentation and has not been tested against the live site.'));
   return out;
 }
 window.t8Spellbook=function(A){return card('Commander Spellbook',h('div',{class:'stack',id:'sb-box'},...sbBody(A)))};
@@ -8562,7 +8561,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.17.0';
+const HG_VERSION='6.17.1';
 const HG_REPO_URL='https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps'; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
@@ -8580,7 +8579,7 @@ function aboutView(){
     h('b',{},'What does leave your device'),
     ul(
       li(link('Scryfall','https://scryfall.com'),': card names, set and collector numbers and search text are sent so the app can fetch card data and images. Scryfall can see your IP address, as any website can.'),
-      li(link('Commander Spellbook','https://commanderspellbook.com'),': the card names of a deck you analyze are sent to find combos. Only names. In a web browser they pass through a small Hidden Gibbon relay on Cloudflare that forwards them and keeps nothing. You can turn this off with Automatic check on the Combo finder, or with Offline mode.'),
+      li(link('Commander Spellbook','https://commanderspellbook.com'),': the card names of a deck you analyze are sent to find combos. Only names. If your browser blocks the direct request, the names pass through a small relay on Cloudflare run by the Hidden Gibbon, which forwards them and keeps nothing. You can turn this off with Automatic check on the Combo finder, or with Offline mode.'),
       li('Google Fonts: the page asks Google for its fonts when you are online, so Google can see your IP address. Everything else on the page is built in.'),
       li('The card scanner downloads its text reader (OCR, from a public script host) and the list of every Magic card name (from Scryfall) the first time you scan, then keeps both on your device. Photos you scan are processed on your device and are never uploaded.'),
       li('"Say names" uses your browser’s own speech recognition. In Chrome, that sends the audio to Google to be turned into text. This app never receives the audio.')),
@@ -9826,6 +9825,156 @@ function docPaint(keepScroll,keptName){
     (ta=h('textarea',{readonly:'',rows:8,style:'width:100%;font:12px var(--f-mono,monospace)'}),ta.value=finalText,ta))));
   if(keepScroll)window.scrollTo(0,y);
 }
+
+/* ===== v6.18.0 Deck Showcase: a shareable picture of the analysis, drawn on a canvas in the Gibbon colours ===== */
+const SC_COL={bg:'#06100a',bg2:'#09160d',panel:'#0e1b13',panel2:'#13241a',line:'#2a4b37',fg:'#e9f4ea',fg2:'#a6c0ab',fg3:'#6f8f78',gold:'#e9a56a',gold2:'#f6c99c',green:'#52d06c',green2:'#9be8aa',good:'#4fd8ae',warn:'#f0b24a',bad:'#f27373'};
+const SC_MANA={W:'#efe6c0',U:'#5aa7ff',B:'#a58bd1',R:'#ef6a5a',G:'#58c27d',C:'#aab2c4'};
+const SC_OPT={title:null,sub:'',price:true,combos:true};
+const SC_F={d:'"Chakra Petch","Segoe UI",system-ui,sans-serif',b:'"IBM Plex Sans","Segoe UI",system-ui,sans-serif'};
+const scImgCache=new Map();
+async function scLoad(url){
+  if(!url)return null;if(/^data:/.test(url)&&url.length<200)return null;
+  if(scImgCache.has(url))return scImgCache.get(url);
+  const p=(async()=>{
+    for(const cache of ['default','reload']){
+      try{const r=await fetch(url,{mode:'cors',cache});if(!r.ok)continue;const b=await r.blob();if(window.createImageBitmap)return await createImageBitmap(b);
+        return await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>res(i);i.onerror=rej;i.src=u})}catch(e){}}
+    return null})();
+  scImgCache.set(url,p);return p}
+const scArt=(c,kind)=>{const f=c&&(c.img||(c.card_faces&&c.card_faces[0]&&c.card_faces[0].img))||null;return f?(f[kind]||f.normal||f.small):null};
+function scRR(g,x,y,w,hh,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+hh,r);g.arcTo(x+w,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function scCover(g,img,x,y,w,hh,r){g.save();scRR(g,x,y,w,hh,r||0);g.clip();if(img){const s=Math.max(w/img.width,hh/img.height),iw=img.width*s,ih=img.height*s;g.drawImage(img,x+(w-iw)/2,y+(hh-ih)/2,iw,ih)}else{const gr=g.createLinearGradient(x,y,x+w,y+hh);gr.addColorStop(0,SC_COL.panel2);gr.addColorStop(1,SC_COL.bg2);g.fillStyle=gr;g.fillRect(x,y,w,hh)}g.restore()}
+function scWrap(g,text,maxW,maxLines){const words=String(text).split(/\s+/),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);
+  if(lines.length>maxLines){const keep=lines.slice(0,maxLines);let last=keep[maxLines-1];while(g.measureText(last+'…').width>maxW&&last.length>1)last=last.slice(0,-1);keep[maxLines-1]=last+'…';return keep}return lines}
+function scText(g,t,x,y,font,color,align,spacing){g.font=font;g.fillStyle=color;g.textAlign=align||'left';g.textBaseline='alphabetic';if('letterSpacing' in g)g.letterSpacing=(spacing||0)+'px';g.fillText(t,x,y);if('letterSpacing' in g)g.letterSpacing='0px'}
+function scCorners(g,x,y,w,hh,len,col){g.save();g.strokeStyle=col;g.lineWidth=3;g.beginPath();
+  g.moveTo(x,y+len);g.lineTo(x,y);g.lineTo(x+len,y);g.moveTo(x+w-len,y+hh);g.lineTo(x+w,y+hh);g.lineTo(x+w,y+hh-len);g.stroke();g.restore()}
+function scStats(A){
+  const rows=A.rows.filter(r=>r.section!=='commander'),sp=rows.filter(r=>!r.isLand);
+  const cnt=tags=>sp.reduce((s,r)=>s+(tags.some(t=>r.tags&&r.tags.has(t))?r.qty:0),0);
+  const typ=re=>sp.reduce((s,r)=>s+(re.test(String(r.card.type_line||'').split('//')[0])?r.qty:0),0);
+  const curve=[0,0,0,0,0,0,0];for(const r of sp){const c=Math.round(+r.cmc||0);curve[Math.min(6,c<=1?0:c-1)]+=r.qty}
+  const lands=rows.filter(r=>r.isLand).reduce((s,r)=>s+r.qty,0);
+  return {gc:A.gcCount||0,ramp:cnt(['rock','dork','landramp','fastmana','ritual']),draw:cnt(['draw','cantrip']),inter:cnt(['removal','answer','sweeper','counterspell']),
+    creatures:typ(/creature/i),pw:typ(/planeswalker/i),inst:typ(/instant/i),sorc:typ(/sorcery/i),arts:typ(/artifact/i),ench:typ(/enchantment/i),lands,curve}}
+function scTop(A,n){
+  const cm=new Set((A.commanders||[]).map(c=>c.name));
+  return A.rows.filter(r=>r.section!=='commander'&&!cm.has(r.card.name)&&!r.isLand).map(r=>({r,s:(r.pw&&r.pw.score||0)*10+(r.gc?4:0)+(r.card.edhrec_rank?Math.max(0,5-Math.log10(r.card.edhrec_rank)):0)+(r.syn||0)*0.3}))
+    .sort((a,b)=>b.s-a.s).slice(0,n).map(x=>x.r)}
+function scArchetype(A){const t=(A.themeRank||[]).filter(x=>x.strength>0.12||x.cmd).slice(0,3);return t.map(x=>String(x.name).split(/ [&(]/)[0])}
+/* a field-guide plate: a naturalist's entry for the deck, drawn on a unique canopy of leaves and vines */
+const SC_INK={paper:'#efe4c6',paper2:'#e4d6b0',ink:'#1f2a1c',ink2:'#4b5b43',green:'#2e7d3e',brown:'#8c5320',rule:'rgba(60,70,45,.35)'};
+function scRng(seed){let a=0;for(const c of String(seed))a=(a*31+c.charCodeAt(0))>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function scLeaf(g,x,y,len,ang,col){g.save();g.translate(x,y);g.rotate(ang);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(len*.3,-len*.38,len*.78,-len*.3,len,0);g.bezierCurveTo(len*.78,len*.3,len*.3,len*.38,0,0);g.fillStyle=col;g.fill();g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1;g.beginPath();g.moveTo(0,0);g.lineTo(len*.92,0);g.stroke();g.restore()}
+function scVine(g,x,len,rnd,sway){const pts=[];let cx=x;g.save();g.strokeStyle='rgba(60,110,60,.75)';g.lineWidth=3;g.beginPath();g.moveTo(cx,-10);for(let i=1;i<=8;i++){cx=x+Math.sin(i*0.9+sway)*14;const y=-10+len*i/8;g.lineTo(cx,y);pts.push([cx,y])}g.stroke();g.restore();
+  const cols=['#2f7a3d','#3d9150','#27663a','#4aa35c'];pts.forEach((p,i)=>{if(i%1===0){const d=i%2?1:-1;scLeaf(g,p[0],p[1],34+rnd()*26,(d>0?0.3:Math.PI-0.3)+(rnd()-.5)*.6,cols[Math.floor(rnd()*cols.length)])}})}
+function scHex(g,x,y,r){g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath()}
+const SC_RANKS=[[0,'Sapling'],[40,'Climber'],[55,'Swinger'],[70,'Brachiator'],[82,'Alpha'],[92,'Apex Gibbon']];
+async function scDraw(A,canvas,opt){
+  try{await Promise.all([document.fonts.load('700 56px "Chakra Petch"'),document.fonts.load('600 22px "IBM Plex Sans"'),document.fonts.load('400 22px "IBM Plex Sans"')])}catch(e){}
+  const W=1600,H=1010,g=canvas.getContext('2d');canvas.width=W;canvas.height=H;
+  const cmd=(A.commanders||[])[0],top=scTop(A,5),S=scStats(A),names=(A.commanders||[]).map(c=>c.name);
+  const title=opt.title||(LAB.name&&LAB.name.trim())||names[0]||'My deck',rnd=scRng(title+names.join());
+  const [cmdImg,cmdArt,logo,...topImgs]=await Promise.all([scLoad(scArt(cmd,'normal')),scLoad(scArt(cmd,'art')),scLoad(typeof LOGO_BIG==='string'?LOGO_BIG:null),...top.map(r=>scLoad(scArt(r.card,'art')))]);
+  const SERIF='Georgia,"Times New Roman",serif';
+  /* canopy */
+  let gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#0a1d10');gr.addColorStop(1,'#04100a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  if(cmdArt){g.save();g.globalAlpha=0.22;if('filter' in g)g.filter='blur(14px)';const sc=Math.max(W/cmdArt.width,H/cmdArt.height);g.drawImage(cmdArt,(W-cmdArt.width*sc)/2,(H-cmdArt.height*sc)/2,cmdArt.width*sc,cmdArt.height*sc);g.restore()}
+  for(let i=0;i<14;i++)scVine(g,30+rnd()*(W-60),120+rnd()*(i<7?260:150),rnd,rnd()*6);
+  for(let i=0;i<26;i++)scLeaf(g,rnd()*W,H+10,70+rnd()*90,-Math.PI/2+(rnd()-.5)*1.6,['#14391f','#1a4a28','#10301a'][Math.floor(rnd()*3)]);
+  /* the commander, hung on the canopy side */
+  const cw=400,ch=558,cx=100,cy=84;
+  g.save();g.translate(cx+cw/2,cy+ch/2);g.rotate(-0.035);g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=36;g.shadowOffsetY=14;scRR(g,-cw/2-10,-ch/2-10,cw+20,ch+20,22);g.fillStyle='#c98f4f';g.fill();g.shadowColor='transparent';
+  scRR(g,-cw/2-10,-ch/2-10,cw+20,ch+20,22);g.strokeStyle='#f0c58f';g.lineWidth=3;g.stroke();
+  scCover(g,cmdImg||cmdArt,-cw/2,-ch/2,cw,ch,14);if(!cmdImg&&cmd)scText(g,cmd.name,0,ch/2-26,'700 24px '+SC_F.d,SC_COL.fg,'center');g.restore();
+  /* habitat (colour identity) */
+  const ci=(A.ci&&A.ci.length?A.ci:['C']);scText(g,'HABITAT',cx,704,'700 15px '+SC_F.d,SC_COL.gold,'left',4);
+  ci.forEach((c,i)=>{const x=cx+16+i*46,y=734;g.beginPath();g.arc(x,y,17,0,7);g.fillStyle=SC_MANA[c]||SC_MANA.C;g.fill();g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.5)';g.stroke();scText(g,c,x,y+6,'700 16px '+SC_F.d,'#0b1510','center')});
+  /* swing score */
+  const pw=Math.max(0,Math.min(100,Math.round(A.power||0))),rank=SC_RANKS.slice().reverse().find(r=>pw>=r[0])[1];
+  const sx=cx+66,sy=868,sr=62;g.beginPath();g.arc(sx,sy,sr,0,7);g.fillStyle='rgba(4,16,10,.75)';g.fill();g.lineWidth=12;g.strokeStyle='rgba(233,165,106,.2)';g.stroke();
+  g.beginPath();g.arc(sx,sy,sr,-Math.PI/2,-Math.PI/2+Math.PI*2*pw/100);g.strokeStyle=SC_COL.gold;g.lineCap='round';g.stroke();g.lineCap='butt';
+  scText(g,String(pw),sx,sy+14,'700 46px '+SC_F.d,SC_COL.fg,'center');
+  scText(g,'SWING SCORE',sx+88,sy-24,'700 15px '+SC_F.d,SC_COL.gold,'left',3);scText(g,rank,sx+88,sy+14,'700 36px '+SC_F.d,SC_COL.fg,'left');scText(g,'out of 100',sx+88,sy+42,'500 18px '+SC_F.b,SC_COL.fg2,'left');
+  /* the parchment entry */
+  const px=610,py=56,pwid=930,ph=900;
+  g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=40;g.shadowOffsetY=12;scRR(g,px,py,pwid,ph,18);g.fillStyle=SC_INK.paper;g.fill();g.restore();
+  g.save();scRR(g,px,py,pwid,ph,18);g.clip();for(let i=0;i<900;i++){g.fillStyle='rgba('+(110+rnd()*40|0)+','+(80+rnd()*30|0)+',40,'+(0.03+rnd()*0.05)+')';g.fillRect(px+rnd()*pwid,py+rnd()*ph,1+rnd()*3,1+rnd()*3)}
+  const vg=g.createRadialGradient(px+pwid/2,py+ph/2,ph*.35,px+pwid/2,py+ph/2,ph*.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(120,80,30,.22)');g.fillStyle=vg;g.fillRect(px,py,pwid,ph);g.restore();
+  g.strokeStyle=SC_INK.brown;g.lineWidth=2;scRR(g,px+14,py+14,pwid-28,ph-28,12);g.stroke();g.lineWidth=1;g.globalAlpha=.5;scRR(g,px+20,py+20,pwid-40,ph-40,9);g.stroke();g.globalAlpha=1;
+  const ix=px+50,iw=pwid-100;
+  const eno=100+Math.floor(rnd()*900);
+  scText(g,'FIELD GUIDE  ·  ENTRY No. '+eno,ix,py+60,'700 16px '+SC_F.d,SC_INK.brown,'left',4);
+  scText(g,'Hidden Gibbon Command',px+pwid-50,py+60,'italic 18px '+SERIF,SC_INK.ink2,'right');
+  /* name, commander, temperament */
+  g.font='700 50px '+SC_F.d;const tl=scWrap(g,title,iw-230,2),ts=tl.length>1?40:50;let ty=py+118;tl.forEach(l=>{scText(g,l,ix,ty,'700 '+ts+'px '+SC_F.d,SC_INK.ink);ty+=ts+4});
+  const cname=names.join(' + ');if(cname&&cname!==title)scText(g,cname,ix,ty+(tl.length>1?4:8)-2,'italic 25px '+SERIF,SC_INK.ink2);
+  else if(opt.sub)scText(g,opt.sub,ix,ty+4,'italic 22px '+SERIF,SC_INK.ink2);
+  if(opt.sub&&cname&&cname!==title)scText(g,opt.sub,ix,ty+34,'italic 20px '+SERIF,SC_INK.brown);
+  let ax=ix;const ar=scArchetype(A);scText(g,'TEMPERAMENT',ix,py+226,'700 13px '+SC_F.d,SC_INK.brown,'left',3);ax=ix+156;g.font='600 18px '+SC_F.b;
+  for(const a of ar){const w=g.measureText(a).width+28;if(ax+w>ix+iw-200)break;scRR(g,ax,py+208,w,32,16);g.strokeStyle=SC_INK.green;g.lineWidth=1.8;g.stroke();scText(g,a,ax+14,py+231,'600 18px '+SC_F.b,SC_INK.green);ax+=w+8}
+  /* bracket as a rubber stamp */
+  const cmdr=!A.fmt||A.fmt.cmdr,sx2=px+pwid-135,sy2=py+150;
+  g.save();g.translate(sx2,sy2);g.rotate(-0.16);g.globalAlpha=.88;g.strokeStyle=SC_INK.green;g.fillStyle=SC_INK.green;g.lineWidth=5;g.beginPath();g.arc(0,0,74,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(0,0,64,0,7);g.stroke();
+    if(cmdr){scText(g,'BRACKET',0,-32,'700 13px '+SC_F.d,SC_INK.green,'center',3);scText(g,String(A.bracket.suggested),0,20,'700 62px '+SC_F.d,SC_INK.green,'center');scText(g,String(A.bracket.label).toUpperCase(),0,43,'700 12px '+SC_F.d,SC_INK.green,'center',2)}
+  else{scText(g,'FORMAT',0,-14,'700 15px '+SC_F.d,SC_INK.green,'center',4);g.font='700 22px '+SC_F.d;const fl=scWrap(g,(A.fmt&&A.fmt.name)||'Deck',100,2);fl.forEach((l,i)=>scText(g,l,0,16+i*26,'700 22px '+SC_F.d,SC_INK.green,'center'))}
+  g.restore();
+  const rule=y=>{g.strokeStyle=SC_INK.rule;g.lineWidth=1.5;g.beginPath();g.moveTo(ix,y);g.lineTo(ix+iw,y);g.stroke()};
+  rule(py+258);
+  /* troop counts in hexagons */
+  const hx=[[S.gc,'Game Changers'],[S.ramp,'Ramp'],[S.draw,'Card draw'],[S.inter,'Interaction'],[S.creatures,'Creatures'],[S.lands,'Lands']],hy=py+314,hs=iw/6;
+  hx.forEach(([v,l],i)=>{const x=ix+hs*i+hs/2;scHex(g,x,hy,42);g.fillStyle='#14391f';g.fill();g.strokeStyle=SC_INK.brown;g.lineWidth=3;g.stroke();scText(g,String(v),x,hy+13,'700 38px '+SC_F.d,'#f6e7c4','center');scText(g,l,x,hy+72,'600 16px '+SC_F.b,SC_INK.ink,'center')});
+  rule(py+398);
+  /* instincts: the eight measures */
+  const ay=py+428;scText(g,'INSTINCTS',ix,ay,'700 15px '+SC_F.d,SC_INK.brown,'left',4);
+  const axs=A.axes||[],bestV=Math.max(0,...axs.map(a=>a.v));
+  axs.forEach((a,i)=>{const y=ay+26+i*27;scText(g,a.label,ix,y+13,'500 17px '+SC_F.b,SC_INK.ink);const tx=ix+142,tw=178;scRR(g,tx,y,tw,13,6.5);g.fillStyle='rgba(60,70,45,.18)';g.fill();
+    const fw=Math.max(8,tw*a.v/100),gg=g.createLinearGradient(tx,0,tx+tw,0);gg.addColorStop(0,'#2e7d3e');gg.addColorStop(1,a.v===bestV?'#c98f4f':'#5bb36a');scRR(g,tx,y,fw,13,6.5);g.fillStyle=gg;g.fill();
+    scText(g,String(a.v),tx+tw+12,y+12,'700 16px '+SC_F.d,a.v===bestV?SC_INK.brown:SC_INK.ink2)});
+  /* mana curve as fruit hanging from a vine */
+  const vx=ix+410,vw=iw-410,vy=ay+36;scText(g,'MANA CURVE',vx,ay,'700 15px '+SC_F.d,SC_INK.brown,'left',4);
+  g.strokeStyle='#3d6b3a';g.lineWidth=4;g.beginPath();g.moveTo(vx,vy);g.quadraticCurveTo(vx+vw/2,vy+14,vx+vw,vy);g.stroke();
+  const cmx=Math.max(1,...S.curve),step=vw/7;
+  S.curve.forEach((v,i)=>{const x=vx+step*i+step/2,len=16+76*v/cmx,y1=vy+8+len;g.strokeStyle='#5b7f4f';g.lineWidth=2;g.beginPath();g.moveTo(x,vy+6);g.lineTo(x,y1);g.stroke();
+    const rr=10+11*v/cmx;g.beginPath();g.arc(x,y1+rr,rr,0,7);g.fillStyle=i>=5?'#c98f4f':'#2e7d3e';g.fill();g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1.5;g.stroke();
+    scText(g,String(v),x,y1+rr+5,'700 '+Math.round(11+rr*.45)+'px '+SC_F.d,'#f6e7c4','center');scText(g,i===0?'0-1':i===6?'7+':String(i+1),x,vy-8,'500 14px '+SC_F.b,SC_INK.ink2,'center')});
+  const best=axs.slice().sort((a,b)=>b.v-a.v)[0],worst=axs.slice().sort((a,b)=>a.v-b.v)[0],notes=[];
+  if(best)notes.push('Best instinct: '+best.label+' '+best.v);if(worst)notes.push('Needs work: '+worst.label+' '+worst.v);
+  notes.forEach((t,i)=>scText(g,t,vx,py+648+i*21,'italic 19px '+SERIF,i?SC_INK.brown:SC_INK.green));
+  const ex=[];if(opt.combos&&A.combos&&A.combos.length)ex.push(A.combos.length+' known combo'+(A.combos.length===1?'':'s'));ex.push('average mana value '+(+A.avgMV||0).toFixed(2));if(opt.price&&A.price>0)ex.push('about $'+Math.round(A.price).toLocaleString('en-US'));
+  scText(g,ex.join('  ·  '),vx,py+690,'500 16px '+SC_F.b,SC_INK.ink2);
+  rule(py+704);
+  /* the troop's best five, pinned up like photographs */
+  scText(g,'THE TROOP’S BEST FIVE',ix,py+727,'700 15px '+SC_F.d,SC_INK.brown,'left',4);
+  const pwd=150,pgap=(iw-pwd*5)/4;
+  top.forEach((r,i)=>{const x=ix+i*(pwd+pgap),y=py+738,rot=(rnd()-.5)*0.06;g.save();g.translate(x+pwd/2,y+71);g.rotate(rot);
+    g.shadowColor='rgba(40,30,10,.4)';g.shadowBlur=10;g.shadowOffsetY=4;g.fillStyle='#fbf6e8';g.fillRect(-pwd/2,-71,pwd,142);g.shadowColor='transparent';
+    scCover(g,topImgs[i],-pwd/2+7,-64,pwd-14,76,2);
+    const tier=r.pw&&r.pw.tier;g.fillStyle=SC_INK.green;g.beginPath();g.arc(-pwd/2+21,-50,13,0,7);g.fill();scText(g,String(i+1),-pwd/2+21,-44.5,'700 16px '+SC_F.d,'#f6e7c4','center');
+    if(tier)scText(g,tier,pwd/2-14,-50,'700 14px '+SC_F.d,'#f6e7c4','right');
+    g.font='600 15px '+SC_F.b;const nl=scWrap(g,r.card.name.split(' // ')[0],pwd-16,2);nl.forEach((l,j)=>scText(g,l,0,28+j*17,'600 15px '+SC_F.b,SC_INK.ink,'center'));g.restore()});
+  /* footer */
+  if(logo){g.save();g.beginPath();g.arc(78,985,15,0,7);g.clip();g.drawImage(logo,63,970,30,30);g.restore()}
+  scText(g,'Made with Hidden Gibbon Command',logo?102:64,991,'600 17px '+SC_F.b,SC_COL.fg2,'left');
+  scText(g,'Free · no account · works offline',W-64,991,'500 17px '+SC_F.b,SC_COL.fg3,'right');
+  return canvas}
+function scFile(){const n=((LAB.name||(LAB.A&&LAB.A.commanders&&LAB.A.commanders[0]&&LAB.A.commanders[0].name)||'deck')+'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'deck';return 'hidden-gibbon-showcase-'+n+'.png'}
+function tabShowcase(A){
+  const wrap=h('div',{class:'stack'}),canvas=h('canvas',{class:'sc-canvas',width:1600,height:1010,'aria-label':'Deck showcase picture'});
+  const stat=h('div',{class:'hint'},'Drawing the picture…');let t=null,seq=0;
+  const redraw=()=>{clearTimeout(t);t=setTimeout(async()=>{const my=++seq;stat.textContent='Drawing the picture…';try{await scDraw(A,canvas,SC_OPT);if(my===seq)stat.textContent='Ready. The commander and card art come from Scryfall, so they need an internet connection the first time.'}catch(e){console.error(e);stat.textContent='Could not draw the picture: '+(e&&e.message||e)}},120)};
+  const toBlob=()=>new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('The browser could not make the image.')),'image/png'));
+  const title=h('input',{type:'text',id:'sc-title','aria-label':'Title',placeholder:(A.commanders&&A.commanders[0]&&A.commanders[0].name)||'Deck title',value:SC_OPT.title||'',oninput:e=>{SC_OPT.title=e.target.value.trim()||null;redraw()}});
+  const sub=h('input',{type:'text','aria-label':'Subtitle',placeholder:'Optional line under the commander, like "Built for the Friday pod"',value:SC_OPT.sub||'',oninput:e=>{SC_OPT.sub=e.target.value.trim().slice(0,60);redraw()}});
+  const pr=h('input',{type:'checkbox',checked:SC_OPT.price,onchange:e=>{SC_OPT.price=e.target.checked;redraw()}}),co=h('input',{type:'checkbox',checked:SC_OPT.combos,onchange:e=>{SC_OPT.combos=e.target.checked;redraw()}});
+  const dl=h('button',{class:'btn primary',type:'button',onclick:async()=>{try{await scDraw(A,canvas,SC_OPT);download(scFile(),await toBlob(),'image/png');toast('Saved the showcase picture.')}catch(e){toast('Could not save the picture: '+(e&&e.message||e),true)}}},icon('down'),'Download PNG');
+  const cp=h('button',{class:'btn',type:'button',onclick:async()=>{try{const b=await toBlob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Copied the picture.')}catch(e){toast('This browser will not copy images. Use Download instead.',true)}}},'Copy image');
+  wrap.append(card('Deck Showcase',h('div',{class:'stack'},
+    h('p',{class:'muted',style:'margin:0'},'A picture of this deck for Reddit, Discord or a video thumbnail: the commander, bracket, power score out of 100, archetype, shape of the deck and the five cards doing the most work.'),
+    h('div',{class:'grid g2'},h('label',{class:'f'},'Title',title),h('label',{class:'f'},'Subtitle',sub)),
+    h('div',{class:'row',style:'gap:18px;flex-wrap:wrap'},h('label',{class:'row',style:'gap:6px'},pr,'Show the estimated price'),h('label',{class:'row',style:'gap:6px'},co,'Show known combos')),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},dl,cp),stat)));
+  wrap.append(h('div',{class:'sc-frame'},canvas));redraw();return wrap}
 
 /* ===== v6.15.0: click any card, see which of your decks it is in ===== */
 const DIN_CACHE={sig:'',map:null};

@@ -31,7 +31,8 @@ His source copy may not include the web-only changes below. Copy his file to `ap
      }
      return sbPostDirect(cmdN,main)}
    ```
-   If his file already calls the relay (search for `hidden-gibbon-spellbook`), skip this.
+   If his file already calls the relay (search for `hidden-gibbon-spellbook`; since 6.17.1 his own copy has `const SB_RELAY=…`
+   and tries Commander Spellbook directly, then the relay), skip this. Still test it (see step 6).
    If `sbPost`/`sbFetchOne`/`sbNative` were renamed, find the Commander Spellbook POST and route browser requests through the relay the same way.
 2. **Install-to-home-screen tags**: right after `<title>…</title>` add the manifest link, theme-color, apple-touch-icon
    (`icon-192.png`) and apple-mobile-web-app meta tags; before `</body>` add the service worker registration
@@ -42,5 +43,6 @@ His source copy may not include the web-only changes below. Copy his file to `ap
    Cloudflare, which forwards them and keeps nothing.
 5. Then update the homepage (`index.html`): version text, the two download links (new release tag and real asset names),
    and file sizes.
-6. Test locally (serve the folder, load `/app/`, check there are no page errors, and check that `HG_VERSION` and the top-bar chip match),
+6. Test locally (serve the folder, load `/app/`, check there are no page errors, and check that `HG_VERSION` and the top-bar chip match;
+   block `backend.commanderspellbook.com` and mock the relay in Playwright, then call `sbPost` and confirm it reaches the relay),
    open a pull request, and give Weston the merge link. After he merges, check that https://hiddengibbon.com shows the new version.
