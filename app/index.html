@@ -2750,7 +2750,10 @@ function ownedMap(){const m=new Map();const c=Store.get(K.coll,{cards:[]});
   /* each copy counts under its name, its front-face name, a punctuation/accent-free key, and its reskin (flavour) name */
   for(const x of (c.cards||[])){const q=x.qty||0,nm=String(x.name||'');const keys=new Set([norm(nm),norm(nm.split('//')[0]),looseKey(nm),looseKey(nm.split('//')[0])]);if(x.fl){keys.add(norm(x.fl));keys.add(looseKey(x.fl))}for(const k of keys)m.set(k,(m.get(k)||0)+q)}
   return m}
-const ownedOf=(m,name)=>{const n=String(name||'');return m.get(norm(n))||m.get(norm(n.split('//')[0]))||m.get(looseKey(n))||m.get(looseKey(n.split('//')[0]))||0};
+/* A card typed by its in-universe (flavor) name, like "Blanka, Ferocious Friend", is owned when you own the card Scryfall knows it as ("The Howling Abomination"). */
+const ownedOf=(m,name)=>{const n=String(name||'');let v=m.get(norm(n))||m.get(norm(n.split('//')[0]))||m.get(looseKey(n))||m.get(looseKey(n.split('//')[0]))||0;
+  if(!v){try{const k=SF.peek(n);const r=k&&k.name;if(r&&norm(r)!==norm(n))v=m.get(norm(r))||m.get(norm(r.split('//')[0]))||m.get(looseKey(r))||m.get(looseKey(r.split('//')[0]))||0}catch(e){}}
+  return v};
 function powerLabel(p){return p>=85?'Highly tuned':p>=70?'Tuned':p>=55?'Focused':p>=40?'Casual+':'Casual'}
 function loadDeckLib(){return Store.get(K.decks,[])}
 function saveDeckLib(l){Store.set(K.decks,l)}
@@ -3443,19 +3446,20 @@ function deckText(d){const L=x=>x.qty+' '+x.name+(x.set&&x.cn?' ('+String(x.set)
    are already complete stay complete and only the leftovers count for the rest. "Share cards between decks" (Owned vs missing window) turns this off. */
 /* a deck's identity: its id, or (for old decks saved without one) its name and card list, so a deck can never mistake its own cards for another deck's */
 function deckKey(d){return d.id||('k:'+(d.name||'')+'|'+(d.cards||[]).map(x=>(x.qty||0)+(x.section||'')+x.name).join(',').slice(0,600))}
+const dkCanon=n=>{let t=String(n||'');try{const k=SF.peek(t);if(k&&k.name)t=k.name}catch(e){}return looseKey(t.split('//')[0])};
 function deckShare(){return !!Store.get('hg.deckshare.v1',false)}
 let _dkAllocSig='',_dkAlloc=null;
 function deckAlloc(){
   const c=Store.get(K.coll,{cards:[]});const decks=(c.decks||[]).filter(Boolean);
   const sig=decks.length+':'+decks.reduce((n,d)=>n+(d.cards||[]).length,0)+':'+(c.cards||[]).length+':'+(c.cards||[]).reduce((n,x)=>n+(x.qty||0),0)+':'+decks.map(d=>(d.cards||[]).reduce((n,x)=>n+(x.qty||0),0)).join(',');
   if(_dkAlloc&&sig===_dkAllocSig&&Date.now()-_dkAlloc.t<4000)return _dkAlloc.m;
-  const owned=ownedMap();const canon=n=>looseKey(String(n||'').split('//')[0]);
+  const owned=ownedMap();const canon=dkCanon;
   const raw=decks.map((d,i)=>{let need=0,have=0;for(const x of (d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;need+=x.qty||0;have+=Math.min(ownedOf(owned,x.name),x.qty||0)}return {d,i,pct:need?have/need:1}});
   raw.sort((a,b)=>b.pct-a.pct||a.i-b.i);
   const left=new Map(),out=new Map();
   for(const r of raw){const m=new Map();for(const x of (r.d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;const k=canon(x.name);if(!left.has(k))left.set(k,ownedOf(owned,x.name));const want=x.qty||0,got=Math.min(want,left.get(k));left.set(k,left.get(k)-got);m.set(k,(m.get(k)||0)+got)}out.set(deckKey(r.d),m)}
   _dkAllocSig=sig;_dkAlloc={t:Date.now(),m:out};return out}
-function deckStats(d){const owned=ownedMap();const share=deckShare();const al=share?null:deckAlloc().get(deckKey(d));const canon=n=>looseKey(String(n||'').split('//')[0]);
+function deckStats(d){const owned=ownedMap();const share=deckShare();const al=share?null:deckAlloc().get(deckKey(d));const canon=dkCanon;
   let need=0,have=0,cost=0,unpriced=0;const rows=[];const seen=new Map();
   for(const x of d.cards){if(x.section==='side'||isBasicName(x.name))continue;const tot=ownedOf(owned,x.name);
     let free;if(share||!al)free=tot;else{const k=canon(x.name);const given=al.get(k)||0;const used=seen.get(k)||0;free=Math.max(0,given-used);seen.set(k,used+Math.min(free,x.qty))}
@@ -3464,6 +3468,16 @@ function deckStats(d){const owned=ownedMap();const share=deckShare();const al=sh
     rows.push({name:x.name,qty:x.qty,owned:free,have:tot,inOther:share?0:Math.max(0,tot-h2),missing:miss,price:pr})}
   return {need,have,pct:need?Math.round(have/need*100):100,cost,unpriced,rows,total:d.cards.reduce((s,x)=>s+(x.section==='side'?0:x.qty),0),side:d.cards.reduce((s,x)=>s+(x.section==='side'?x.qty:0),0)}}
 async function resolveDeckMeta(d){try{const map=await SF.byNames([...new Set(d.cards.map(x=>x.name))]);const ci=new Set();for(const x of d.cards){const k=map.get(norm(x.name));if(k&&x.section!=='side'&&(x.section==='commander'||!HGFmt.isCmdr(d.format)||!d.cards.some(y=>y.section==='commander')))for(const l of (k.color_identity||[]))ci.add(l)}d.ci=COLORS5.filter(k=>ci.has(k));if(!d.commander){const cm=d.cards.find(x=>x.section==='commander');if(cm)d.commander=cm.name}}catch(e){}}
+/* decks that name a card by its in-universe name: look those names up once so they match the card you own */
+let _dkRes=0;
+async function dkResolveAliases(done){
+  if(Date.now()-_dkRes<60000)return;_dkRes=Date.now();
+  try{if(SETTINGS.online===false||navigator.onLine===false)return;
+    const c=loadColl();const owned=ownedMap();const names=new Set();
+    for(const d of (c.decks||[]))for(const x of (d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;if(ownedOf(owned,x.name)||SF.peek(x.name))continue;names.add(x.name)}
+    if(!names.size)return;const list=[...names].slice(0,40);
+    await SF.byNames(list);_dkAlloc=null;
+    const o2=ownedMap();if(list.some(n=>ownedOf(o2,n)))done()}catch(e){}}
 function tabDecks(){
   const c=loadDecks();const wrap=h('div',{class:'stack'});
   const q=h('input',{type:'search',placeholder:'Filter decks',value:COLL.dq,oninput:e=>{COLL.dq=e.target.value.toLowerCase();paint()}});
@@ -3476,7 +3490,7 @@ function tabDecks(){
     const LIM=COLL.dlim||12;for(const d of ds.slice(0,LIM))list.append(deckCard(d,paintCollTab));
     if(ds.length>LIM)list.append(h('button',{class:'btn',style:'grid-column:1/-1',onclick:()=>{COLL.dlim=LIM+12;paint()}},'Show more ('+(ds.length-LIM)+' more decklists)'))};
   wrap.append(h('div',{class:'row'},h('button',{class:'btn primary',onclick:()=>editDeck(null)},icon('plus'),'New decklist'),h('button',{class:'btn',onclick:importFromLab},icon('lab'),'Import from Deck Lab'),hgRateButton(()=>paintCollTab()),h('span',{class:'spacer'}),dsort,h('div',{style:'width:200px'},q)),chips,list);
-  paint();return wrap;
+  paint();dkResolveAliases(()=>{if(COLL.tab==='decks')paintCollTab()});return wrap;
 }
 function deckCard(d,refresh){
   const st=deckStats(d);const col=st.pct>=100?'good':st.pct>=70?'warn':'';
@@ -3665,7 +3679,7 @@ async function refreshAllPrices(silent){
     let up=0,doneTo=start,failure=null;const waitMsg=e=>{if(!silent)toast('Scryfall asked us to slow down. Resuming in '+e.detail.secs+' seconds…')};window.addEventListener('sf-wait',waitMsg);
     const apply=(byId,byName,final)=>{
       const c=loadColl();
-      for(const x of c.cards){const f=byId.get(x.id)||byName.get(norm(x.name));if(!f)continue;{const g=byId.get(x.id);if(g)x.fl=flvName(g)}const p=priceOf(f,x.finish);if(p&&p!==x.price){x.price=p;up++}if(!x.image||/^https:\/\/cards\.scryfall\.io\//.test(x.image)===false){const im=cardImg(f,'small');if(im)x.image=im}x.ban=(f.legalities&&f.legalities.commander==='banned')?1:0;x.rl=f.reserved?1:0;x.gc=!!f.game_changer;if(!x.rarity)x.rarity=f.rarity;if(!x.cmc&&f.cmc!=null)x.cmc=f.cmc;if(!(x.ci&&x.ci.length)&&f.color_identity)x.ci=f.color_identity;if(!x.typeLine&&f.type_line)x.typeLine=f.type_line||'';if(!x.tg){try{const tg=[...A_.tagCard(f)].filter(k=>k!=='other'&&k!=='land');x.tg=tg.join(',')||'-'}catch(e){}}}
+      for(const x of c.cards){const f=byId.get(x.id)||byName.get(norm(x.name));if(!f)continue;{const g=byId.get(x.id);if(g){x.fl=flvName(g);x.flv=1}}const p=priceOf(f,x.finish);if(p&&p!==x.price){x.price=p;up++}if(!x.image||/^https:\/\/cards\.scryfall\.io\//.test(x.image)===false){const im=cardImg(f,'small');if(im)x.image=im}x.ban=(f.legalities&&f.legalities.commander==='banned')?1:0;x.rl=f.reserved?1:0;x.gc=!!f.game_changer;if(!x.rarity)x.rarity=f.rarity;if(!x.cmc&&f.cmc!=null)x.cmc=f.cmc;if(!(x.ci&&x.ci.length)&&f.color_identity)x.ci=f.color_identity;if(!x.typeLine&&f.type_line)x.typeLine=f.type_line||'';if(!x.tg){try{const tg=[...A_.tagCard(f)].filter(k=>k!=='other'&&k!=='land');x.tg=tg.join(',')||'-'}catch(e){}}}
       for(const w of c.wishlist){const f=byName.get(norm(w.name));if(f){const p=priceOf(f,'nonfoil');if(p)w.price=p;w.id=w.id||f.id;w.image=w.image||cardImg(f,'small');w.set=w.set||f.set}}
       c.pt=c.pt||{};for(const [k,cd] of byName){const p=priceOf(cd,'nonfoil');if(p)c.pt[k]=p}
       c.priceCursor=final?0:doneTo;if(final){c.pricesAt=Date.now();c.flagsV=2}snapshotValue(c);saveColl(c)};
@@ -3702,9 +3716,9 @@ function cfMatch(q,x){const hay=cfNorm((x.name||'')+' '+(x.fl||'')+' '+(x.typeLi
   const ws=hay.split(' ');return nq.split(' ').every(t=>ws.some(w=>w.startsWith(t)||(t.length>=4&&(cfLev1(t,w)||cfLev1(t,w.slice(0,t.length))))))}
 /* older collection entries do not know their reskin name yet: look them up once, quietly */
 async function flBackfill(){if(COLL._flRun)return;COLL._flRun=true;
-  try{const c=loadColl();const todo=c.cards.filter(x=>x.fl===undefined&&/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(x.id||'')));if(!todo.length)return;
+  try{const c=loadColl();const todo=c.cards.filter(x=>!x.flv&&/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(x.id||'')));if(!todo.length)return;
     const m=await SF.byIds(todo.map(x=>x.id));if(!m.size)return;const c2=loadColl();let n=0;
-    for(const x of c2.cards){if(x.fl!==undefined)continue;const k=m.get(x.id);if(k){x.fl=flvName(k);if(x.fl)n++}}
+    for(const x of c2.cards){if(x.flv)continue;const k=m.get(x.id);if(k){x.fl=flvName(k);x.flv=1;if(x.fl)n++}}
     saveColl(c2);if(n&&COLL.tab==='cards'&&typeof paintCollTab==='function')paintCollTab()}catch(e){COLL._flRun=false}}
 function cfPass(x){
   const q=CF.q.trim().toLowerCase();
