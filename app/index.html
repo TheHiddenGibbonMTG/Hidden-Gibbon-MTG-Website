@@ -2674,7 +2674,26 @@ function sparkSVG(vals,w,hh){w=w||120;hh=hh||34;if(vals.length<2)return '';const
 
 /* ---- clipboard / download ---- */
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Copied')}catch(e){const ta=h('textarea',{style:'position:fixed;opacity:0'});ta.value=t;document.body.append(ta);ta.select();try{document.execCommand('copy');toast(msg||'Copied')}catch(_){toast('Copy failed. Select the text manually.',true)}ta.remove()}}
-function download(name,text,type){const b=new Blob([text],{type:type||'text/plain'});const u=URL.createObjectURL(b);const a=h('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+/* Saving files. Browsers and the Windows/Mac app use a normal download. The Android app (a WebView) silently ignores that, so there the file is written
+   to the app cache and handed to Android's share/save sheet. Returns a promise: 'native' (sheet opened), 'web' (download started) or 'cancel'. */
+function hgCap(){try{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?C:null}catch(e){return null}}
+const HG_CAP_PLUGS={};
+function hgPlugin(n){const C=hgCap();if(!C)return null;if(HG_CAP_PLUGS[n])return HG_CAP_PLUGS[n];let p=C.Plugins&&C.Plugins[n];if(!p&&C.registerPlugin){try{p=C.registerPlugin(n)}catch(e){p=null}}if(p)HG_CAP_PLUGS[n]=p;return p||null}
+function hgBlobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error||new Error('read failed'));r.readAsDataURL(b)})}
+async function hgNativeSave(name,b){
+  const FS=hgPlugin('Filesystem'),SH=hgPlugin('Share');if(!FS||!SH)throw new Error('native file plugins missing');
+  const safe=String(name||'file').replace(/[^\w.\- ]+/g,'_');
+  const w=await FS.writeFile({path:safe,data:await hgBlobB64(b),directory:'CACHE'});
+  try{await SH.share({title:safe,url:w.uri,dialogTitle:'Save or send '+safe})}
+  catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancel';throw e}
+  return 'native'}
+async function download(name,text,type){
+  const b=text instanceof Blob?text:new Blob([text],{type:type||'text/plain'});
+  if(hgCap()){
+    try{return await hgNativeSave(name,b)}catch(e){
+      try{if(navigator.canShare&&typeof File!=='undefined'){const f=new File([b],name,{type:b.type||type||'application/octet-stream'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'native'}}}catch(e2){if(e2&&e2.name==='AbortError')return 'cancel'}
+      toast('Could not save the file on this device: '+(e&&e.message||e),true);return 'cancel'}}
+  const u=URL.createObjectURL(b);const a=h('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return 'web'}
 
 /* ---- router ---- */
 const MODULES={};let currentRoute=null;
@@ -8557,7 +8576,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.18.1';
+const HG_VERSION='6.18.2';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
@@ -9992,7 +10011,7 @@ function tabShowcase(A){
   const title=h('input',{type:'text',id:'sc-title','aria-label':'Title',placeholder:(A.commanders&&A.commanders[0]&&A.commanders[0].name)||'Deck title',value:SC_OPT.title||'',oninput:e=>{SC_OPT.title=e.target.value.trim()||null;redraw()}});
   const sub=h('input',{type:'text','aria-label':'Subtitle',placeholder:'Optional line under the commander, like "Built for the Friday pod"',value:SC_OPT.sub||'',oninput:e=>{SC_OPT.sub=e.target.value.trim().slice(0,60);redraw()}});
   const pr=h('input',{type:'checkbox',checked:SC_OPT.price,onchange:e=>{SC_OPT.price=e.target.checked;redraw()}}),co=h('input',{type:'checkbox',checked:SC_OPT.combos,onchange:e=>{SC_OPT.combos=e.target.checked;redraw()}});
-  const dl=h('button',{class:'btn primary',type:'button',onclick:async()=>{try{await scDraw(A,canvas,SC_OPT);download(scFile(),await toBlob(),'image/png');toast('Saved the showcase picture.')}catch(e){toast('Could not save the picture: '+(e&&e.message||e),true)}}},icon('down'),'Download PNG');
+  const dl=h('button',{class:'btn primary',type:'button',onclick:async()=>{try{await scDraw(A,canvas,SC_OPT);const r=await download(scFile(),await toBlob(),'image/png');if(r==='native')toast('Pick where to save the picture (for example Photos, Files or Drive).');else if(r==='web')toast('Saved the showcase picture.')}catch(e){toast('Could not save the picture: '+(e&&e.message||e),true)}}},icon('down'),'Download PNG');
   const cp=h('button',{class:'btn',type:'button',onclick:async()=>{try{const b=await toBlob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Copied the picture.')}catch(e){toast('This browser will not copy images. Use Download instead.',true)}}},'Copy image');
   wrap.append(card('Deck Showcase',h('div',{class:'stack'},
     h('p',{class:'muted',style:'margin:0'},'A picture of this deck for Reddit, Discord or a video thumbnail: the commander, bracket, power score out of 100, archetype, shape of the deck and the five cards doing the most work.'),

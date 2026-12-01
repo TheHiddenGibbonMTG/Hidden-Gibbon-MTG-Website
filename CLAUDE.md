@@ -36,6 +36,7 @@ His source copy may not include the web-only changes below. Copy his file to `ap
 2. **Install-to-home-screen tags**: right after `<title>…</title>` add the manifest link, theme-color, apple-touch-icon
    (`icon-192.png`) and apple-mobile-web-app meta tags; before `</body>` add the service worker registration
    (only on `https:`). See the current `app/index.html` for the exact lines.
+2b. **Contact the Gibbon page**: the `contactView` page (links and email) and its buttons on About and Settings. Weston's source copies from 6.18.2 on already include it; if `contactView` is missing from his file, copy that block from the current `app/index.html`.
 3. **Version**: set `HG_VERSION` to the new version, make sure the top-bar chip uses `'v'+HG_VERSION` (not a hard-coded number),
    and bump the cache name in `app/sw.js` (`hg-command-vX.Y.Z`) so people get the update.
 4. **Privacy wording**: the privacy list should say that, in a web browser, card names pass through the Hidden Gibbon relay on
