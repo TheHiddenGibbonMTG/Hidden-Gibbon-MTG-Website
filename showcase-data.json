@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "dz1pZP2oTX8",
+      "title": "Gibbon's Card of the Day | Peace in Our Time | Episode 338 | #MTG",
+      "published": "2026-12-01T06:00:36+00:00",
+      "url": "https://www.youtube.com/watch?v=dz1pZP2oTX8",
+      "image": "https://i.ytimg.com/vi/dz1pZP2oTX8/hqdefault.jpg"
+    },
+    {
       "id": "ZuEWvbJCiDg",
       "title": "Magic for the Working Class | Azusa, Lost but Seeking | $88 | #MTG #EDH #BudgetCommander",
       "published": "2026-11-30T23:00:31+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-11-23T23:00:10+00:00",
       "url": "https://www.youtube.com/watch?v=NyOvDTESzCc",
       "image": "https://i.ytimg.com/vi/NyOvDTESzCc/hqdefault.jpg"
-    },
-    {
-      "id": "2K2nyBY8n7s",
-      "title": "The Ur Sphinx | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
-      "published": "2026-11-23T18:00:33+00:00",
-      "url": "https://www.youtube.com/watch?v=2K2nyBY8n7s",
-      "image": "https://i.ytimg.com/vi/2K2nyBY8n7s/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-01T02:24:37.554875+00:00"
+  "updated_at": "2026-12-01T08:55:08.566863+00:00"
 }
