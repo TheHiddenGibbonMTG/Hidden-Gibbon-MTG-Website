@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "UIf3GMV_Y-g",
+      "title": "Jin-Gitaxias, Progress Tyrant | Control, Artifacts | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-01T18:00:28+00:00",
+      "url": "https://www.youtube.com/watch?v=UIf3GMV_Y-g",
+      "image": "https://i.ytimg.com/vi/UIf3GMV_Y-g/hqdefault.jpg"
+    },
+    {
+      "id": "aFh2rSaLvW8",
+      "title": "Jin-Gitaxias, Progress Tyrant | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH",
+      "published": "2026-12-01T18:00:08+00:00",
+      "url": "https://www.youtube.com/watch?v=aFh2rSaLvW8",
+      "image": "https://i.ytimg.com/vi/aFh2rSaLvW8/hqdefault.jpg"
+    },
+    {
       "id": "dz1pZP2oTX8",
       "title": "Gibbon's Card of the Day | Peace in Our Time | Episode 338 | #MTG",
       "published": "2026-12-01T06:00:36+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-11-24T06:00:28+00:00",
       "url": "https://www.youtube.com/watch?v=N9U0jFTd-Gc",
       "image": "https://i.ytimg.com/vi/N9U0jFTd-Gc/hqdefault.jpg"
-    },
-    {
-      "id": "V7MVizENpPw",
-      "title": "Magic for the Working Class | Alesha, Who Smiles at Fate | $86 | #MTG #EDH #BudgetCommander",
-      "published": "2026-11-23T23:00:37+00:00",
-      "url": "https://www.youtube.com/watch?v=V7MVizENpPw",
-      "image": "https://i.ytimg.com/vi/V7MVizENpPw/hqdefault.jpg"
-    },
-    {
-      "id": "NyOvDTESzCc",
-      "title": "Alesha, Who Laughs at Fate | $79 Budget Build | MTG for the Working Class | #MTG #EDH",
-      "published": "2026-11-23T23:00:10+00:00",
-      "url": "https://www.youtube.com/watch?v=NyOvDTESzCc",
-      "image": "https://i.ytimg.com/vi/NyOvDTESzCc/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-01T14:33:02.790801+00:00"
+  "updated_at": "2026-12-01T20:29:40.357044+00:00"
 }
