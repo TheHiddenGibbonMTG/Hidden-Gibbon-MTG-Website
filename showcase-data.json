@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "ZuEWvbJCiDg",
+      "title": "Magic for the Working Class | Azusa, Lost but Seeking | $88 | #MTG #EDH #BudgetCommander",
+      "published": "2026-11-30T23:00:31+00:00",
+      "url": "https://www.youtube.com/watch?v=ZuEWvbJCiDg",
+      "image": "https://i.ytimg.com/vi/ZuEWvbJCiDg/hqdefault.jpg"
+    },
+    {
+      "id": "jdquPP7_pFg",
+      "title": "Azusa, Lost but Seeking | $88 Budget Build | MTG for the Working Class | Viewer Request",
+      "published": "2026-11-30T23:00:19+00:00",
+      "url": "https://www.youtube.com/watch?v=jdquPP7_pFg",
+      "image": "https://i.ytimg.com/vi/jdquPP7_pFg/hqdefault.jpg"
+    },
+    {
       "id": "DAgEuIR4ACU",
       "title": "Ms. Bumbleflower | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
       "published": "2026-11-30T18:00:28+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-11-23T18:00:33+00:00",
       "url": "https://www.youtube.com/watch?v=2K2nyBY8n7s",
       "image": "https://i.ytimg.com/vi/2K2nyBY8n7s/hqdefault.jpg"
-    },
-    {
-      "id": "C5iM0Eac56k",
-      "title": "The Ur Sphinx | Kindred, Big Mana | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-11-23T18:00:32+00:00",
-      "url": "https://www.youtube.com/watch?v=C5iM0Eac56k",
-      "image": "https://i.ytimg.com/vi/C5iM0Eac56k/hqdefault.jpg"
-    },
-    {
-      "id": "FJe8XD6nkI8",
-      "title": "Arena Brawl and Chatting",
-      "published": "2026-11-23T07:07:41+00:00",
-      "url": "https://www.youtube.com/watch?v=FJe8XD6nkI8",
-      "image": "https://i.ytimg.com/vi/FJe8XD6nkI8/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-11-30T19:30:30.777904+00:00"
+  "updated_at": "2026-12-01T02:24:37.554875+00:00"
 }
