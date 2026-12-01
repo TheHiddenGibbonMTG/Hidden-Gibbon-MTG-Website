@@ -1173,6 +1173,28 @@ dialog.egg .zoom .oracle{color:var(--fg)}
 .sc-frame{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;justify-content:center}
 .sc-canvas{width:100%;max-width:900px;height:auto;border-radius:8px;display:block}
 
+/* ===== Phones held sideways (short, wide screens): a slim rail on the left instead of a bottom bar, and a Table that fits the height ===== */
+@media (orientation:landscape) and (max-height:520px){
+  #app{grid-template-columns:58px minmax(0,1fr)}
+  #rail{position:sticky;inset:auto;top:0;height:100vh;height:100dvh;flex-direction:column;justify-content:flex-start;align-items:center;gap:2px;padding:6px 0;overflow-y:auto;border-right:1px solid var(--line);border-top:0;background:linear-gradient(180deg,var(--bg2),var(--bg));z-index:50}
+  .logo,.rail-foot{display:none}
+  .nav{flex-direction:column;justify-content:flex-start;gap:2px;width:100%}
+  .nav a{width:46px;max-width:none;flex:none;padding:6px 0 4px;font-size:9px}
+  .nav a svg{width:20px;height:20px}
+  .nav a[aria-current="page"]::before{left:-6px;right:auto;top:10px;bottom:10px;width:3px;height:auto}
+  main{padding:6px max(12px,env(safe-area-inset-right,0px)) 16px 12px}
+  .toast{bottom:14px}
+  .tbl-page .pagehead{margin-bottom:6px;gap:6px;flex-wrap:nowrap}
+  .tbl-page .pagehead p,.tbl-page .pagehead .crumb,.tbl-page .pagehead h1{display:none}
+  .tbl-page .pagehead .row{flex-wrap:nowrap;gap:6px}
+  #hud{position:static;padding-top:4px;padding-bottom:4px;margin-bottom:6px}
+  .tbl-page .seg button{padding:4px 12px;font-size:13px;min-height:0}
+  .stack.tblwrap,.tbl-page{gap:6px}
+  .pod2{height:max(200px,calc(100dvh - 134px));min-height:0;gap:6px}
+  dialog.sheet{max-height:96dvh}
+  .mp{bottom:12px}
+}
+
 </style></head>
 <body>
 <div id="app">
@@ -2527,9 +2549,9 @@ const SF=(()=>{
     if(f.length)o.card_faces=f;return o;
   }
   const keyOf=c=>norm(c.name);
-  function remember(c){const s=slim(c);mem.set(keyOf(s),s);const front=norm(s.name.split('//')[0]);if(!mem.has(front))mem.set(front,s);mem.set('id:'+s.id,s);schedulePersist();return s}
+  function remember(c){const s=slim(c);mem.set(keyOf(s),s);const front=norm(s.name.split('//')[0]);if(!mem.has(front))mem.set(front,s);if(s.flavor_name&&s.flavor_name!==s.name){const fk=norm(s.flavor_name);if(!mem.has(fk))mem.set(fk,s)}mem.set('id:'+s.id,s);schedulePersist();return s}
   function schedulePersist(){clearTimeout(persistQueue);persistQueue=setTimeout(()=>{try{const arr=[];const seen=new Set();for(const [k,v] of mem){if(k.startsWith('id:')||v.demo||seen.has(v.id))continue;seen.add(v.id);arr.push(v)}Store.set(K.cache,arr.slice(-700))}catch(e){}},1500)}
-  try{for(const c of Store.get(K.cache,[])){mem.set(keyOf(c),c);mem.set(norm(c.name.split('//')[0]),c);mem.set('id:'+c.id,c)}}catch(e){}
+  try{for(const c of Store.get(K.cache,[])){mem.set(keyOf(c),c);mem.set(norm(c.name.split('//')[0]),c);if(c.flavor_name&&c.flavor_name!==c.name&&!mem.has(norm(c.flavor_name)))mem.set(norm(c.flavor_name),c);mem.set('id:'+c.id,c)}}catch(e){}
   /* One request at a time, spaced out. Scryfall rate-limits bursts and its error replies carry no CORS headers,
      so a limited request looks like "Failed to fetch". On any failure everything pauses and backs off. */
   let chain=Promise.resolve(),cool=0,gap=300,bulkGap=2000;
@@ -2550,8 +2572,18 @@ const SF=(()=>{
     return r.json();
   }
   async function collection(idents){const j=await req('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({identifiers:idents})});return j&&j.data?j.data:[]}
+  /* A reskinned printing (for example a Secret Lair "Blanka, Ferocious Friend" that is really The Howling Abomination) is only known to Scryfall by its real name.
+     When a typed name matches nothing, search for it as a flavour name and take the printing whose flavour name matches exactly. */
+  async function byFlavor(n){
+    const want=norm(n);if(!want)return null;
+    const tries=['name:"'+String(n).replace(/"/g,'')+'"'];const head=String(n).split(',')[0].trim();if(head&&norm(head)!==want)tries.push('name:"'+head.replace(/"/g,'')+'"');
+    for(const q of tries){
+      try{const j=await req('/cards/search?q='+encodeURIComponent(q)+'&unique=prints&order=released');
+        const hit=j&&(j.data||[]).find(c=>norm(c.flavor_name||(c.card_faces&&c.card_faces[0]&&c.card_faces[0].flavor_name)||'')===want);
+        if(hit)return remember(hit)}catch(e){}}
+    return null}
   return {
-    wantLegal:false,raw:req,collection,lastError:()=>lastErr,
+    wantLegal:false,raw:req,collection,lastError:()=>lastErr,byFlavor,
     peek:name=>mem.get(norm(name))||mem.get(norm(String(name).split('//')[0])),
     seed:cards=>{for(const c of cards){const s=c;mem.set(norm(s.name),s);mem.set(norm(s.name.split('//')[0]),s);mem.set('id:'+s.id,s)}},
     remember,
@@ -2568,6 +2600,8 @@ const SF=(()=>{
       }
       // fuzzy fallback for anything still missing
       for(const n of names){if(out.has(norm(n)))continue;try{const c=await req('/cards/named?fuzzy='+encodeURIComponent(n));if(c&&c.object==='card'){const s=remember(c);out.set(norm(n),s)}}catch(e){}}
+      // still missing: it may be a flavour name (a reskinned printing)
+      for(const n of names){if(out.has(norm(n)))continue;try{const s=await byFlavor(n);if(s)out.set(norm(n),s)}catch(e){}}
       return out;
     },
     async byIds(ids){const out=new Map();const need=[...new Set(ids)].filter(Boolean);
@@ -2590,7 +2624,7 @@ const SF=(()=>{
     _remember(c){return remember(c)},
     _cached(){const o=[],seen=new Set();for(const v of mem.values()){if(v&&v.id&&!seen.has(v.id)){seen.add(v.id);o.push(v)}}return o},
     async autocomplete(q){const j=await req('/cards/autocomplete?q='+encodeURIComponent(q));return j?j.data:[]},
-    async named(name){const hit=this.peek(name);if(hit&&!hit.demo)return hit;let on=true;try{on=SETTINGS.online!==false&&navigator.onLine!==false}catch(e){}if(hit&&!on)return hit;try{const c=await req('/cards/named?fuzzy='+encodeURIComponent(name));return c?remember(c):(hit||null)}catch(e){if(hit)return hit;throw e}},
+    async named(name){const hit=this.peek(name);if(hit&&!hit.demo)return hit;let on=true;try{on=SETTINGS.online!==false&&navigator.onLine!==false}catch(e){}if(hit&&!on)return hit;try{const c=await req('/cards/named?fuzzy='+encodeURIComponent(name));if(c)return remember(c);const f=await byFlavor(name);return f||hit||null}catch(e){if(hit)return hit;throw e}},
     async rulings(c){if(!c.rulings_uri)return[];const u=c.rulings_uri.replace(BASE,'');const j=await req(u);return j?j.data||[]:[]},
     async setCards(code){let all=[];let j=await req('/cards/search?q='+encodeURIComponent('set:'+code)+'&unique=cards&order=set');while(j){all=all.concat((j.data||[]).map(remember));if(!j.has_more)break;const next=j.next_page.replace(BASE,'');j=await req(next)}return all},
     async sets(){const j=await req('/sets');return j?j.data:[]},
@@ -2674,7 +2708,26 @@ function sparkSVG(vals,w,hh){w=w||120;hh=hh||34;if(vals.length<2)return '';const
 
 /* ---- clipboard / download ---- */
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Copied')}catch(e){const ta=h('textarea',{style:'position:fixed;opacity:0'});ta.value=t;document.body.append(ta);ta.select();try{document.execCommand('copy');toast(msg||'Copied')}catch(_){toast('Copy failed. Select the text manually.',true)}ta.remove()}}
-function download(name,text,type){const b=new Blob([text],{type:type||'text/plain'});const u=URL.createObjectURL(b);const a=h('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+/* Saving files. Browsers and the Windows/Mac app use a normal download. The Android app (a WebView) silently ignores that, so there the file is written
+   to the app cache and handed to Android's share/save sheet. Returns a promise: 'native' (sheet opened), 'web' (download started) or 'cancel'. */
+function hgCap(){try{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?C:null}catch(e){return null}}
+const HG_CAP_PLUGS={};
+function hgPlugin(n){const C=hgCap();if(!C)return null;if(HG_CAP_PLUGS[n])return HG_CAP_PLUGS[n];let p=C.Plugins&&C.Plugins[n];if(!p&&C.registerPlugin){try{p=C.registerPlugin(n)}catch(e){p=null}}if(p)HG_CAP_PLUGS[n]=p;return p||null}
+function hgBlobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error||new Error('read failed'));r.readAsDataURL(b)})}
+async function hgNativeSave(name,b){
+  const FS=hgPlugin('Filesystem'),SH=hgPlugin('Share');if(!FS||!SH)throw new Error('native file plugins missing');
+  const safe=String(name||'file').replace(/[^\w.\- ]+/g,'_');
+  const w=await FS.writeFile({path:safe,data:await hgBlobB64(b),directory:'CACHE'});
+  try{await SH.share({title:safe,url:w.uri,dialogTitle:'Save or send '+safe})}
+  catch(e){if(/cancel/i.test(String(e&&e.message||e)))return 'cancel';throw e}
+  return 'native'}
+async function download(name,text,type){
+  const b=text instanceof Blob?text:new Blob([text],{type:type||'text/plain'});
+  if(hgCap()){
+    try{return await hgNativeSave(name,b)}catch(e){
+      try{if(navigator.canShare&&typeof File!=='undefined'){const f=new File([b],name,{type:b.type||type||'application/octet-stream'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'native'}}}catch(e2){if(e2&&e2.name==='AbortError')return 'cancel'}
+      toast('Could not save the file on this device: '+(e&&e.message||e),true);return 'cancel'}}
+  const u=URL.createObjectURL(b);const a=h('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return 'web'}
 
 /* ---- router ---- */
 const MODULES={};let currentRoute=null;
@@ -3386,7 +3439,13 @@ function passExtra(x){return (!COLL.rarity||x.rarity===COLL.rarity)&&(!COLL.fin|
 function loadDecks(){const c=loadColl();c.decks=(c.decks||[]).map(d=>Object.assign({id:d.id||uid(),format:'Commander',commander:'',wins:0,losses:0,notes:'',ci:[],updated:Date.now()},d,{cards:cmdDedupe((d.cards||[]).map(x=>({...x})))}));return c}
 function parseCardsText(t){const p=A_.parseDeckList(t);const out=[];let cmd='';for(const e of p.entries){if(e.section==='commander'&&!cmd)cmd=e.name;const o={name:e.name,qty:e.qty,section:e.section};if(e.set){o.set=e.set;o.cn=e.cn}if(e.foil)o.foil=true;out.push(o)}cmdDedupe(out);return {cards:out,commander:cmd||p.commanders[0]||'',commander2:p.commanders[1]||''}}
 function deckText(d){const L=x=>x.qty+' '+x.name+(x.set&&x.cn?' ('+String(x.set).toUpperCase()+') '+x.cn+(x.foil?' *F*':''):'');const cm=d.cards.filter(x=>x.section==='commander').map(L);const rest=d.cards.filter(x=>x.section!=='commander'&&x.section!=='side').map(L);const sd=d.cards.filter(x=>x.section==='side').map(L);return (cm.length?'Commander\n'+cm.join('\n')+'\n\nDeck\n':'')+rest.join('\n')+(sd.length?'\n\nSideboard\n'+sd.join('\n'):'')}
-function deckStats(d){const owned=ownedMap();let need=0,have=0,cost=0;const rows=[];for(const x of d.cards){if(x.section==='side'||isBasicName(x.name))continue;const o=ownedOf(owned,x.name);const h2=Math.min(o,x.qty);need+=x.qty;have+=h2;const k=SF.peek(x.name);const pr=k?priceOf(k,'nonfoil')||0:0;cost+=pr*(x.qty-h2);rows.push({name:x.name,qty:x.qty,owned:o,missing:x.qty-h2,price:pr})}return {need,have,pct:need?Math.round(have/need*100):100,cost,rows,total:d.cards.reduce((s,x)=>s+(x.section==='side'?0:x.qty),0),side:d.cards.reduce((s,x)=>s+(x.section==='side'?x.qty:0),0)}}
+/* Copies already sitting in OTHER decks do not count as owned for this deck: with 5 Sol Rings that all live in other decks, none are free for this one. */
+function deckUsedElsewhere(d){const m=new Map();const c=Store.get(K.coll,{cards:[]});
+  for(const o of (c.decks||[])){if(!o||(d&&(o.id===d.id||o===d)))continue;
+    for(const x of (o.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;const q=x.qty||0,nm=String(x.name||'');
+      for(const k of new Set([norm(nm),norm(nm.split('//')[0]),looseKey(nm),looseKey(nm.split('//')[0])]))m.set(k,(m.get(k)||0)+q)}}
+  return m}
+function deckStats(d){const owned=ownedMap();const used=deckUsedElsewhere(d);let need=0,have=0,cost=0,unpriced=0;const rows=[];for(const x of d.cards){if(x.section==='side'||isBasicName(x.name))continue;const tot=ownedOf(owned,x.name);const inOther=Math.min(tot,ownedOf(used,x.name));const free=Math.max(0,tot-inOther);const h2=Math.min(free,x.qty);need+=x.qty;have+=h2;const k=SF.peek(x.name);const pr=k?priceOf(k,'nonfoil')||0:0;const miss=x.qty-h2;cost+=pr*miss;if(miss&&!pr)unpriced++;rows.push({name:x.name,qty:x.qty,owned:free,have:tot,inOther,missing:miss,price:pr})}return {need,have,pct:need?Math.round(have/need*100):100,cost,unpriced,rows,total:d.cards.reduce((s,x)=>s+(x.section==='side'?0:x.qty),0),side:d.cards.reduce((s,x)=>s+(x.section==='side'?x.qty:0),0)}}
 async function resolveDeckMeta(d){try{const map=await SF.byNames([...new Set(d.cards.map(x=>x.name))]);const ci=new Set();for(const x of d.cards){const k=map.get(norm(x.name));if(k&&x.section!=='side'&&(x.section==='commander'||!HGFmt.isCmdr(d.format)||!d.cards.some(y=>y.section==='commander')))for(const l of (k.color_identity||[]))ci.add(l)}d.ci=COLORS5.filter(k=>ci.has(k));if(!d.commander){const cm=d.cards.find(x=>x.section==='commander');if(cm)d.commander=cm.name}}catch(e){}}
 function tabDecks(){
   const c=loadDecks();const wrap=h('div',{class:'stack'});
@@ -3419,14 +3478,19 @@ function deckCard(d,refresh){
 }
 function deckDetail(d){
   const st=deckStats(d);const miss=st.rows.filter(r=>r.missing);
+  const costChip=h('span',{class:'chip gold'});const paintCost=s2=>{costChip.textContent=s2.cost||s2.unpriced?('About '+fmt$(s2.cost)+' to complete'+(s2.unpriced?' (+'+s2.unpriced+' without a price)':'')):'Nothing to buy'};paintCost(st);
   const dl=dialog(d.name+': owned vs missing',h('div',{class:'stack'},
-    h('div',{class:'row'},h('span',{class:'chip '+(st.pct>=100?'good':'warn')},st.pct+'% owned'),miss.length?h('button',{class:'btn sm',onclick:()=>{const cc=loadColl();let n=0;for(const r of miss){if(!cc.wishlist.some(w=>norm(w.name)===norm(r.name))){const k=SF.peek(r.name);cc.wishlist.push({name:r.name,price:k?priceOf(k,'nonfoil')||0:0});n++}}saveColl(cc);toast('Added '+n+' missing cards to the wishlist');}},'Add missing to wishlist'):null,miss.length?h('button',{class:'btn sm',onclick:()=>copyText(miss.map(r=>r.missing+' '+r.name).join('\n'),'Missing list copied')},icon('copy'),'Copy missing'):null,
+    h('div',{class:'row'},h('span',{class:'chip '+(st.pct>=100?'good':'warn')},st.pct+'% owned'),costChip,miss.length?h('button',{class:'btn sm',onclick:()=>{const cc=loadColl();let n=0;for(const r of miss){if(!cc.wishlist.some(w=>norm(w.name)===norm(r.name))){const k=SF.peek(r.name);cc.wishlist.push({name:r.name,price:k?priceOf(k,'nonfoil')||0:0});n++}}saveColl(cc);toast('Added '+n+' missing cards to the wishlist');}},'Add missing to wishlist'):null,miss.length?h('button',{class:'btn sm',onclick:()=>copyText(miss.map(r=>r.missing+' '+r.name).join('\n'),'Missing list copied')},icon('copy'),'Copy missing'):null,
       h('button',{class:'btn sm',onclick:async function(){this.disabled=true;try{await massImportText(deckText(d).replace(/^(Commander|Deck)\s*$/gim,''));dl.close()}catch(e){toast(e.message,true);this.disabled=false}}},'I own all of these: add to collection')),
-    (()=>{const tb=h('tbody',{});const paintRows=()=>{tb.innerHTML='';const s2=deckStats(d);s2.rows.sort((a,b)=>b.missing-a.missing||a.name.localeCompare(b.name)).forEach(r=>{
+    (()=>{const tb=h('tbody',{});const paintRows=()=>{tb.innerHTML='';const s2=deckStats(d);paintCost(s2);s2.rows.sort((a,b)=>b.missing-a.missing||a.name.localeCompare(b.name)).forEach(r=>{
         const add=r.missing?h('button',{class:'iconbtn',type:'button',style:'width:26px;height:26px;margin-left:8px;vertical-align:middle',title:'Add '+r.missing+' to my collection','aria-label':'Add '+r.name+' to my collection',onclick:async function(){this.disabled=true;try{const cd=SF.peek(r.name)||await SF.named(r.name);if(!cd){toast('Could not find '+r.name,true);this.disabled=false;return}addToColl(cd,'nonfoil',r.missing);toast('Added '+r.missing+' × '+r.name+' to your collection');paintRows()}catch(e){toast(e.message||String(e),true);this.disabled=false}}},icon('plus')):null;
-        tb.append(h('tr',{},h('td',{},r.name,add),h('td',{class:'r num'},String(r.qty)),h('td',{class:'r num'},String(r.owned)),h('td',{class:'r num',style:'color:var('+(r.missing?'--bad':'--good')+')'},r.missing?String(r.missing):'✓')))})};paintRows();
-      return h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{class:'r'},'Need'),h('th',{class:'r'},'Own'),h('th',{class:'r'},'Missing'))),tb))})(),
-    h('div',{class:'hint'},'Basic lands are ignored. Ownership is matched by card name across all printings.')));
+        const note=r.inOther?h('div',{class:'hint',style:'font-size:12px'},'You own '+r.have+'; '+r.inOther+' used in other decks'):null;
+        const cost=r.missing?(r.price?h('span',{},(r.missing>1?r.missing+' × ':'')+fmt$(r.price)):h('span',{class:'muted',title:'No price cached yet'},'—')):'';
+        tb.append(h('tr',{},h('td',{},r.name,add,note),h('td',{class:'r num'},String(r.qty)),h('td',{class:'r num'},String(Math.min(r.owned,r.qty))),h('td',{class:'r num',style:'color:var('+(r.missing?'--bad':'--good')+')'},r.missing?String(r.missing):'✓'),h('td',{class:'r num'},cost)))})};paintRows();
+      /* look up prices for the missing cards that are not cached yet, then repaint */
+      (async()=>{try{const need=miss.filter(r=>!r.price).map(r=>r.name);if(need.length&&SETTINGS.online!==false&&navigator.onLine!==false){await SF.byNames(need);paintRows()}}catch(e){}})();
+      return h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{class:'r'},'Need'),h('th',{class:'r'},'Free'),h('th',{class:'r'},'Missing'),h('th',{class:'r'},'Price'))),tb))})(),
+    h('div',{class:'hint'},'Free = copies you own that are not already in your other decks. Basic lands are ignored. Ownership is matched by card name across all printings. Prices are Scryfall estimates for the cheapest regular printing.')));
 }
 function editDeck(d){
   const isNew=!d;d=d||{id:uid(),name:'',format:'Commander',commander:'',cards:[],wins:0,losses:0,notes:''};
@@ -8557,7 +8621,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.18.1';
+const HG_VERSION='6.18.3';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
@@ -9992,7 +10056,7 @@ function tabShowcase(A){
   const title=h('input',{type:'text',id:'sc-title','aria-label':'Title',placeholder:(A.commanders&&A.commanders[0]&&A.commanders[0].name)||'Deck title',value:SC_OPT.title||'',oninput:e=>{SC_OPT.title=e.target.value.trim()||null;redraw()}});
   const sub=h('input',{type:'text','aria-label':'Subtitle',placeholder:'Optional line under the commander, like "Built for the Friday pod"',value:SC_OPT.sub||'',oninput:e=>{SC_OPT.sub=e.target.value.trim().slice(0,60);redraw()}});
   const pr=h('input',{type:'checkbox',checked:SC_OPT.price,onchange:e=>{SC_OPT.price=e.target.checked;redraw()}}),co=h('input',{type:'checkbox',checked:SC_OPT.combos,onchange:e=>{SC_OPT.combos=e.target.checked;redraw()}});
-  const dl=h('button',{class:'btn primary',type:'button',onclick:async()=>{try{await scDraw(A,canvas,SC_OPT);download(scFile(),await toBlob(),'image/png');toast('Saved the showcase picture.')}catch(e){toast('Could not save the picture: '+(e&&e.message||e),true)}}},icon('down'),'Download PNG');
+  const dl=h('button',{class:'btn primary',type:'button',onclick:async()=>{try{await scDraw(A,canvas,SC_OPT);const r=await download(scFile(),await toBlob(),'image/png');if(r==='native')toast('Pick where to save the picture (for example Photos, Files or Drive).');else if(r==='web')toast('Saved the showcase picture.')}catch(e){toast('Could not save the picture: '+(e&&e.message||e),true)}}},icon('down'),'Download PNG');
   const cp=h('button',{class:'btn',type:'button',onclick:async()=>{try{const b=await toBlob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Copied the picture.')}catch(e){toast('This browser will not copy images. Use Download instead.',true)}}},'Copy image');
   wrap.append(card('Deck Showcase',h('div',{class:'stack'},
     h('p',{class:'muted',style:'margin:0'},'A picture of this deck for Reddit, Discord or a video thumbnail: the commander, bracket, power score out of 100, archetype, shape of the deck and the five cards doing the most work.'),
