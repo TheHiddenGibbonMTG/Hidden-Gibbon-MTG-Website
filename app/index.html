@@ -3439,13 +3439,30 @@ function passExtra(x){return (!COLL.rarity||x.rarity===COLL.rarity)&&(!COLL.fin|
 function loadDecks(){const c=loadColl();c.decks=(c.decks||[]).map(d=>Object.assign({id:d.id||uid(),format:'Commander',commander:'',wins:0,losses:0,notes:'',ci:[],updated:Date.now()},d,{cards:cmdDedupe((d.cards||[]).map(x=>({...x})))}));return c}
 function parseCardsText(t){const p=A_.parseDeckList(t);const out=[];let cmd='';for(const e of p.entries){if(e.section==='commander'&&!cmd)cmd=e.name;const o={name:e.name,qty:e.qty,section:e.section};if(e.set){o.set=e.set;o.cn=e.cn}if(e.foil)o.foil=true;out.push(o)}cmdDedupe(out);return {cards:out,commander:cmd||p.commanders[0]||'',commander2:p.commanders[1]||''}}
 function deckText(d){const L=x=>x.qty+' '+x.name+(x.set&&x.cn?' ('+String(x.set).toUpperCase()+') '+x.cn+(x.foil?' *F*':''):'');const cm=d.cards.filter(x=>x.section==='commander').map(L);const rest=d.cards.filter(x=>x.section!=='commander'&&x.section!=='side').map(L);const sd=d.cards.filter(x=>x.section==='side').map(L);return (cm.length?'Commander\n'+cm.join('\n')+'\n\nDeck\n':'')+rest.join('\n')+(sd.length?'\n\nSideboard\n'+sd.join('\n'):'')}
-/* Copies already sitting in OTHER decks do not count as owned for this deck: with 5 Sol Rings that all live in other decks, none are free for this one. */
-function deckUsedElsewhere(d){const m=new Map();const c=Store.get(K.coll,{cards:[]});
-  for(const o of (c.decks||[])){if(!o||(d&&(o.id===d.id||o===d)))continue;
-    for(const x of (o.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;const q=x.qty||0,nm=String(x.name||'');
-      for(const k of new Set([norm(nm),norm(nm.split('//')[0]),looseKey(nm),looseKey(nm.split('//')[0])]))m.set(k,(m.get(k)||0)+q)}}
-  return m}
-function deckStats(d){const owned=ownedMap();const used=deckUsedElsewhere(d);let need=0,have=0,cost=0,unpriced=0;const rows=[];for(const x of d.cards){if(x.section==='side'||isBasicName(x.name))continue;const tot=ownedOf(owned,x.name);const inOther=Math.min(tot,ownedOf(used,x.name));const free=Math.max(0,tot-inOther);const h2=Math.min(free,x.qty);need+=x.qty;have+=h2;const k=SF.peek(x.name);const pr=k?priceOf(k,'nonfoil')||0:0;const miss=x.qty-h2;cost+=pr*miss;if(miss&&!pr)unpriced++;rows.push({name:x.name,qty:x.qty,owned:free,have:tot,inOther,missing:miss,price:pr})}return {need,have,pct:need?Math.round(have/need*100):100,cost,unpriced,rows,total:d.cards.reduce((s,x)=>s+(x.section==='side'?0:x.qty),0),side:d.cards.reduce((s,x)=>s+(x.section==='side'?x.qty:0),0)}}
+/* One physical copy can only sit in one deck. Owned copies are handed out deck by deck, most complete deck first (ties: the order of your list), so decks that
+   are already complete stay complete and only the leftovers count for the rest. "Share cards between decks" (Owned vs missing window) turns this off. */
+/* a deck's identity: its id, or (for old decks saved without one) its name and card list, so a deck can never mistake its own cards for another deck's */
+function deckKey(d){return d.id||('k:'+(d.name||'')+'|'+(d.cards||[]).map(x=>(x.qty||0)+(x.section||'')+x.name).join(',').slice(0,600))}
+function deckShare(){return !!Store.get('hg.deckshare.v1',false)}
+let _dkAllocSig='',_dkAlloc=null;
+function deckAlloc(){
+  const c=Store.get(K.coll,{cards:[]});const decks=(c.decks||[]).filter(Boolean);
+  const sig=decks.length+':'+decks.reduce((n,d)=>n+(d.cards||[]).length,0)+':'+(c.cards||[]).length+':'+(c.cards||[]).reduce((n,x)=>n+(x.qty||0),0)+':'+decks.map(d=>(d.cards||[]).reduce((n,x)=>n+(x.qty||0),0)).join(',');
+  if(_dkAlloc&&sig===_dkAllocSig&&Date.now()-_dkAlloc.t<4000)return _dkAlloc.m;
+  const owned=ownedMap();const canon=n=>looseKey(String(n||'').split('//')[0]);
+  const raw=decks.map((d,i)=>{let need=0,have=0;for(const x of (d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;need+=x.qty||0;have+=Math.min(ownedOf(owned,x.name),x.qty||0)}return {d,i,pct:need?have/need:1}});
+  raw.sort((a,b)=>b.pct-a.pct||a.i-b.i);
+  const left=new Map(),out=new Map();
+  for(const r of raw){const m=new Map();for(const x of (r.d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;const k=canon(x.name);if(!left.has(k))left.set(k,ownedOf(owned,x.name));const want=x.qty||0,got=Math.min(want,left.get(k));left.set(k,left.get(k)-got);m.set(k,(m.get(k)||0)+got)}out.set(deckKey(r.d),m)}
+  _dkAllocSig=sig;_dkAlloc={t:Date.now(),m:out};return out}
+function deckStats(d){const owned=ownedMap();const share=deckShare();const al=share?null:deckAlloc().get(deckKey(d));const canon=n=>looseKey(String(n||'').split('//')[0]);
+  let need=0,have=0,cost=0,unpriced=0;const rows=[];const seen=new Map();
+  for(const x of d.cards){if(x.section==='side'||isBasicName(x.name))continue;const tot=ownedOf(owned,x.name);
+    let free;if(share||!al)free=tot;else{const k=canon(x.name);const given=al.get(k)||0;const used=seen.get(k)||0;free=Math.max(0,given-used);seen.set(k,used+Math.min(free,x.qty))}
+    const h2=Math.min(free,x.qty);
+    need+=x.qty;have+=h2;const k2=SF.peek(x.name);const pr=k2?priceOf(k2,'nonfoil')||0:0;const miss=x.qty-h2;cost+=pr*miss;if(miss&&!pr)unpriced++;
+    rows.push({name:x.name,qty:x.qty,owned:free,have:tot,inOther:share?0:Math.max(0,tot-h2),missing:miss,price:pr})}
+  return {need,have,pct:need?Math.round(have/need*100):100,cost,unpriced,rows,total:d.cards.reduce((s,x)=>s+(x.section==='side'?0:x.qty),0),side:d.cards.reduce((s,x)=>s+(x.section==='side'?x.qty:0),0)}}
 async function resolveDeckMeta(d){try{const map=await SF.byNames([...new Set(d.cards.map(x=>x.name))]);const ci=new Set();for(const x of d.cards){const k=map.get(norm(x.name));if(k&&x.section!=='side'&&(x.section==='commander'||!HGFmt.isCmdr(d.format)||!d.cards.some(y=>y.section==='commander')))for(const l of (k.color_identity||[]))ci.add(l)}d.ci=COLORS5.filter(k=>ci.has(k));if(!d.commander){const cm=d.cards.find(x=>x.section==='commander');if(cm)d.commander=cm.name}}catch(e){}}
 function tabDecks(){
   const c=loadDecks();const wrap=h('div',{class:'stack'});
@@ -3484,13 +3501,14 @@ function deckDetail(d){
       h('button',{class:'btn sm',onclick:async function(){this.disabled=true;try{await massImportText(deckText(d).replace(/^(Commander|Deck)\s*$/gim,''));dl.close()}catch(e){toast(e.message,true);this.disabled=false}}},'I own all of these: add to collection')),
     (()=>{const tb=h('tbody',{});const paintRows=()=>{tb.innerHTML='';const s2=deckStats(d);paintCost(s2);s2.rows.sort((a,b)=>b.missing-a.missing||a.name.localeCompare(b.name)).forEach(r=>{
         const add=r.missing?h('button',{class:'iconbtn',type:'button',style:'width:26px;height:26px;margin-left:8px;vertical-align:middle',title:'Add '+r.missing+' to my collection','aria-label':'Add '+r.name+' to my collection',onclick:async function(){this.disabled=true;try{const cd=SF.peek(r.name)||await SF.named(r.name);if(!cd){toast('Could not find '+r.name,true);this.disabled=false;return}addToColl(cd,'nonfoil',r.missing);toast('Added '+r.missing+' × '+r.name+' to your collection');paintRows()}catch(e){toast(e.message||String(e),true);this.disabled=false}}},icon('plus')):null;
-        const note=r.inOther?h('div',{class:'hint',style:'font-size:12px'},'You own '+r.have+'; '+r.inOther+' used in other decks'):null;
+        const note=(r.missing&&r.inOther&&r.have)?h('div',{class:'hint',style:'font-size:12px'},'You own '+r.have+'; '+r.inOther+' used by decks that are more complete'):null;
         const cost=r.missing?(r.price?h('span',{},(r.missing>1?r.missing+' × ':'')+fmt$(r.price)):h('span',{class:'muted',title:'No price cached yet'},'—')):'';
         tb.append(h('tr',{},h('td',{},r.name,add,note),h('td',{class:'r num'},String(r.qty)),h('td',{class:'r num'},String(Math.min(r.owned,r.qty))),h('td',{class:'r num',style:'color:var('+(r.missing?'--bad':'--good')+')'},r.missing?String(r.missing):'✓'),h('td',{class:'r num'},cost)))})};paintRows();
       /* look up prices for the missing cards that are not cached yet, then repaint */
       (async()=>{try{const need=miss.filter(r=>!r.price).map(r=>r.name);if(need.length&&SETTINGS.online!==false&&navigator.onLine!==false){await SF.byNames(need);paintRows()}}catch(e){}})();
       return h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{class:'r'},'Need'),h('th',{class:'r'},'Free'),h('th',{class:'r'},'Missing'),h('th',{class:'r'},'Price'))),tb))})(),
-    h('div',{class:'hint'},'Free = copies you own that are not already in your other decks. Basic lands are ignored. Ownership is matched by card name across all printings. Prices are Scryfall estimates for the cheapest regular printing.')));
+    h('label',{class:'row',style:'gap:8px;align-items:center;cursor:pointer'},h('input',{type:'checkbox',checked:deckShare(),onchange:function(){Store.set('hg.deckshare.v1',this.checked);_dkAlloc=null;dl.close();deckDetail(d);toast(this.checked?'Every deck now counts all copies you own.':'Each copy now counts for one deck only.')}}),h('span',{},'Share cards between decks (count every copy you own in every deck)')),
+    h('div',{class:'hint'},'Free = copies you own that this deck gets. One copy can only be in one deck, so the most complete decks are served first and the rest get the leftovers. Basic lands are ignored. Ownership is matched by card name across all printings. Prices are Scryfall estimates for the cheapest regular printing.')));
 }
 function editDeck(d){
   const isNew=!d;d=d||{id:uid(),name:'',format:'Commander',commander:'',cards:[],wins:0,losses:0,notes:''};
