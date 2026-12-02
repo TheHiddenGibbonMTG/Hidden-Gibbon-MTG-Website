@@ -2524,6 +2524,7 @@ const Store={
   get(k,d){if(Store.failed.has(k)&&k in mem)return mem[k];try{const v=localStorage.getItem(k);if(v==null)return k in mem?mem[k]:d;return JSON.parse(v)}catch(e){return k in mem?mem[k]:d}},
   failed:new Set(),
   set(k,v){mem[k]=v;let j;try{j=JSON.stringify(v)}catch(e){return false}
+    if(k===K.coll&&window.hgIdbPending)window.hgIdbDirty=true;
     if(k!==K.cache&&!(k===K.coll&&window.hgIdbPending))IDBX.put(k,j);
     for(let a=0;a<2;a++){try{localStorage.setItem(k,j);Store.failed.delete(k);return true}catch(e){if(a===0&&k!==K.cache){try{localStorage.removeItem(K.cache)}catch(x){}}}}
     Store.failed.add(k);try{localStorage.removeItem(k)}catch(e){}return false},
@@ -4506,20 +4507,29 @@ function saveColl(c){stripImgs(c);const ok=Store.set(K.coll,c);
   scheduleTrack();return ok}
 /* Restore anything the browser kept in IndexedDB but not in localStorage (big collections only fit there).
    The read can be slow on a cold start, so the app no longer gives up after 1.8 seconds: it starts, and restores the data the moment it arrives. */
-function hgIdbApply(all){let n=0;for(const [k,j] of Object.entries(all||{})){if(j==null)continue;let have=null;try{have=localStorage.getItem(k)}catch(e){have=null}
-    if(have==null){try{mem[k]=JSON.parse(j);Store.failed.add(k);n++}catch(e){}}}return n}
+function hgIdbApply(all){let n=0;window.hgIdbPending=false;
+  for(const [k,j] of Object.entries(all||{})){if(j==null)continue;let have=null;try{have=localStorage.getItem(k)}catch(e){have=null}
+    if(have==null){try{mem[k]=JSON.parse(j);Store.failed.add(k);n++}catch(e){}}
+    else if(k===K.coll&&window.hgIdbDirty){
+      /* something was saved while the stored copy was still loading: bring the stored copy back and keep whatever was added meanwhile */
+      try{const rest=JSON.parse(j),cur=Store.get(k,{})||{};const key=x=>(x.id||x.name)+'|'+(x.finish||'')+'|'+(x.cond||'NM');
+        const have2=new Set((rest.cards||[]).map(key));const extra=(cur.cards||[]).filter(x=>!have2.has(key(x)));
+        rest.cards=(rest.cards||[]).concat(extra);
+        for(const f of ['wishlist','trades','decks']){const hs=new Set((rest[f]||[]).map(key));rest[f]=(rest[f]||[]).concat((cur[f]||[]).filter(x=>!hs.has(key(x))))}
+        window.hgIdbDirty=false;Store.set(k,rest);n++}catch(e){}}}
+  return n}
 async function hgStorageReady(){
   let all=null,tries=0;
   const read=()=>IDBX.readAll();
   window.hgIdbPending=true;
   const first=read();
   try{all=await Promise.race([first,new Promise(r=>setTimeout(()=>r(null),3000))])}catch(e){all=null}
-  if(all&&Object.keys(all).length){hgIdbApply(all);window.hgIdbPending=false}
+  if(all&&Object.keys(all).length){hgIdbApply(all)}
   else{
     /* slow or empty on the first try: start now, keep waiting and retrying in the background, restore when data shows up */
     const late=async()=>{let a=null;try{a=await first}catch(e){a=null}
       for(tries=0;tries<4&&!(a&&Object.keys(a).length);tries++){await new Promise(r=>setTimeout(r,1500*(tries+1)));try{a=await read()}catch(e){a=null}}
-      const n=hgIdbApply(a);window.hgIdbPending=false;
+      const n=hgIdbApply(a);
       if(n){try{route()}catch(e){}try{toast('Your saved collection finished loading.')}catch(e){}}};
     late();
   }
@@ -8787,7 +8797,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.19.1';
+const HG_VERSION='6.19.2';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
