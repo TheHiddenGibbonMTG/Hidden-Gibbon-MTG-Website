@@ -1,7 +1,7 @@
 /* Hidden Gibbon Command offline helper.
    The app page is fetched fresh when online (so updates show up right away) and served from the saved copy when offline.
    Requests to other sites (Scryfall, Commander Spellbook, fonts) are left alone. */
-const CACHE = 'hg-command-v6.19.0';
+const CACHE = 'hg-command-v6.19.1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
