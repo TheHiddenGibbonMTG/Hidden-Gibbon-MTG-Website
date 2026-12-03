@@ -1,6 +1,34 @@
 {
   "videos": [
     {
+      "id": "_KD-D3wjm3M",
+      "title": "Gibbon's Card of the Day | Shai-Hulud | Episode 340 | #MTG",
+      "published": "2026-12-03T06:00:24+00:00",
+      "url": "https://www.youtube.com/watch?v=_KD-D3wjm3M",
+      "image": "https://i.ytimg.com/vi/_KD-D3wjm3M/hqdefault.jpg"
+    },
+    {
+      "id": "LsDwUSYS7GY",
+      "title": "Lucy MacLean, Positively Armed | Tokens, Life Gain | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-02T18:00:30+00:00",
+      "url": "https://www.youtube.com/watch?v=LsDwUSYS7GY",
+      "image": "https://i.ytimg.com/vi/LsDwUSYS7GY/hqdefault.jpg"
+    },
+    {
+      "id": "1aCTaA6zlks",
+      "title": "Lucy MacLean, Positively Armed | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH",
+      "published": "2026-12-02T18:00:26+00:00",
+      "url": "https://www.youtube.com/watch?v=1aCTaA6zlks",
+      "image": "https://i.ytimg.com/vi/1aCTaA6zlks/hqdefault.jpg"
+    },
+    {
+      "id": "1PdUlYYLhqk",
+      "title": "Gibbon's Card of the Day | Dockside Chef | Episode 339 | #MTG",
+      "published": "2026-12-02T06:00:00+00:00",
+      "url": "https://www.youtube.com/watch?v=1PdUlYYLhqk",
+      "image": "https://i.ytimg.com/vi/1PdUlYYLhqk/hqdefault.jpg"
+    },
+    {
       "id": "UIf3GMV_Y-g",
       "title": "Jin-Gitaxias, Progress Tyrant | Control, Artifacts | MTG Commander Deck Tech | Viewer Request",
       "published": "2026-12-01T18:00:28+00:00",
@@ -76,36 +104,8 @@
       "published": "2026-11-25T18:00:39+00:00",
       "url": "https://www.youtube.com/watch?v=rHvIn3n9k9o",
       "image": "https://i.ytimg.com/vi/rHvIn3n9k9o/hqdefault.jpg"
-    },
-    {
-      "id": "b48eBTCKJMY",
-      "title": "Chani, Blade of Sietch Tabr | Gibbon's Commander of the Day | #MTG EDH #Commander",
-      "published": "2026-11-25T18:00:17+00:00",
-      "url": "https://www.youtube.com/watch?v=b48eBTCKJMY",
-      "image": "https://i.ytimg.com/vi/b48eBTCKJMY/hqdefault.jpg"
-    },
-    {
-      "id": "xOpGS3itQqw",
-      "title": "Avacyn, Angel of Horror | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
-      "published": "2026-11-24T18:00:31+00:00",
-      "url": "https://www.youtube.com/watch?v=xOpGS3itQqw",
-      "image": "https://i.ytimg.com/vi/xOpGS3itQqw/hqdefault.jpg"
-    },
-    {
-      "id": "DDtciBLUxu0",
-      "title": "Avacyn, Angel of Horror | Reanimator, ETB | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-11-24T18:00:02+00:00",
-      "url": "https://www.youtube.com/watch?v=DDtciBLUxu0",
-      "image": "https://i.ytimg.com/vi/DDtciBLUxu0/hqdefault.jpg"
-    },
-    {
-      "id": "N9U0jFTd-Gc",
-      "title": "Gibbon's Card of the Day | Pin to the Earth | Episode 336 | #MTG",
-      "published": "2026-11-24T06:00:28+00:00",
-      "url": "https://www.youtube.com/watch?v=N9U0jFTd-Gc",
-      "image": "https://i.ytimg.com/vi/N9U0jFTd-Gc/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-02T02:43:38.265917+00:00"
+  "updated_at": "2026-12-03T07:52:55.710499+00:00"
 }
