@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "AKPZE_m6T6U",
+      "title": "Gibbon's Commander of the Day | Appa, Steadfast Guardian | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-04T18:00:28+00:00",
+      "url": "https://www.youtube.com/watch?v=AKPZE_m6T6U",
+      "image": "https://i.ytimg.com/vi/AKPZE_m6T6U/hqdefault.jpg"
+    },
+    {
+      "id": "sbWbLC5UE0A",
+      "title": "Appa, Steadfast Guardian | Blink, Airbend | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-04T18:00:03+00:00",
+      "url": "https://www.youtube.com/watch?v=sbWbLC5UE0A",
+      "image": "https://i.ytimg.com/vi/sbWbLC5UE0A/hqdefault.jpg"
+    },
+    {
       "id": "rJel9_NCFT4",
       "title": "Gibbon's Card of the Day | Celestial Crusader | Episode 341 | #MTG",
       "published": "2026-12-04T06:00:07+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-11-30T18:00:28+00:00",
       "url": "https://www.youtube.com/watch?v=DAgEuIR4ACU",
       "image": "https://i.ytimg.com/vi/DAgEuIR4ACU/hqdefault.jpg"
-    },
-    {
-      "id": "8gcuQvUO7As",
-      "title": "Ms.  Bumbleflower | Group Hug, Counters | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-11-30T18:00:27+00:00",
-      "url": "https://www.youtube.com/watch?v=8gcuQvUO7As",
-      "image": "https://i.ytimg.com/vi/8gcuQvUO7As/hqdefault.jpg"
-    },
-    {
-      "id": "dRy4PRdt8Rw",
-      "title": "Gibbon's Card of the Day | Patron Wizard | Episode 337 | #MTG",
-      "published": "2026-11-30T06:00:09+00:00",
-      "url": "https://www.youtube.com/watch?v=dRy4PRdt8Rw",
-      "image": "https://i.ytimg.com/vi/dRy4PRdt8Rw/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-04T08:04:02.435933+00:00"
+  "updated_at": "2026-12-04T21:00:42.390481+00:00"
 }
