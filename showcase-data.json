@@ -1,6 +1,27 @@
 {
   "videos": [
     {
+      "id": "rJel9_NCFT4",
+      "title": "Gibbon's Card of the Day | Celestial Crusader | Episode 341 | #MTG",
+      "published": "2026-12-04T06:00:07+00:00",
+      "url": "https://www.youtube.com/watch?v=rJel9_NCFT4",
+      "image": "https://i.ytimg.com/vi/rJel9_NCFT4/hqdefault.jpg"
+    },
+    {
+      "id": "7mz5zHlvnFg",
+      "title": "Aunti Ool, Cursewretch | Combo, B4 | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-03T18:00:22+00:00",
+      "url": "https://www.youtube.com/watch?v=7mz5zHlvnFg",
+      "image": "https://i.ytimg.com/vi/7mz5zHlvnFg/hqdefault.jpg"
+    },
+    {
+      "id": "qBq7aarTwjg",
+      "title": "Auntie Ool, Cursewretch | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-03T18:00:15+00:00",
+      "url": "https://www.youtube.com/watch?v=qBq7aarTwjg",
+      "image": "https://i.ytimg.com/vi/qBq7aarTwjg/hqdefault.jpg"
+    },
+    {
       "id": "_KD-D3wjm3M",
       "title": "Gibbon's Card of the Day | Shai-Hulud | Episode 340 | #MTG",
       "published": "2026-12-03T06:00:24+00:00",
@@ -83,29 +104,8 @@
       "published": "2026-11-30T06:00:09+00:00",
       "url": "https://www.youtube.com/watch?v=dRy4PRdt8Rw",
       "image": "https://i.ytimg.com/vi/dRy4PRdt8Rw/hqdefault.jpg"
-    },
-    {
-      "id": "rv-rP6tkItU",
-      "title": "Princess Irulan Corrino | Gibbon's Commander of the Day | #MTG #EDH #Commander",
-      "published": "2026-11-29T18:00:38+00:00",
-      "url": "https://www.youtube.com/watch?v=rv-rP6tkItU",
-      "image": "https://i.ytimg.com/vi/rv-rP6tkItU/hqdefault.jpg"
-    },
-    {
-      "id": "PyvM3_SGli8",
-      "title": "Princess Irulan Corrino | Draw, Drain | MTG Commander Deck Tech | Episode 277",
-      "published": "2026-11-29T18:00:29+00:00",
-      "url": "https://www.youtube.com/watch?v=PyvM3_SGli8",
-      "image": "https://i.ytimg.com/vi/PyvM3_SGli8/hqdefault.jpg"
-    },
-    {
-      "id": "rHvIn3n9k9o",
-      "title": "Chani, Blade of Sietch Tabr | Landfall, Ping, Aggro | MTG Commander Deck Tech | 276",
-      "published": "2026-11-25T18:00:39+00:00",
-      "url": "https://www.youtube.com/watch?v=rHvIn3n9k9o",
-      "image": "https://i.ytimg.com/vi/rHvIn3n9k9o/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-03T07:52:55.710499+00:00"
+  "updated_at": "2026-12-04T08:04:02.435933+00:00"
 }
