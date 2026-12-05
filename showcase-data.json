@@ -1,6 +1,27 @@
 {
   "videos": [
     {
+      "id": "3_iwESkeYWw",
+      "title": "Gibbon's Card of the Day | Curse of Wizardry | Episode 342 | #MTG",
+      "published": "2026-12-05T06:00:15+00:00",
+      "url": "https://www.youtube.com/watch?v=3_iwESkeYWw",
+      "image": "https://i.ytimg.com/vi/3_iwESkeYWw/hqdefault.jpg"
+    },
+    {
+      "id": "lBRYS8r9he0",
+      "title": "Old Sitckfingers | $84 Budget Build | Magic for the Working Class | Viewer Request",
+      "published": "2026-12-04T23:00:17+00:00",
+      "url": "https://www.youtube.com/watch?v=lBRYS8r9he0",
+      "image": "https://i.ytimg.com/vi/lBRYS8r9he0/hqdefault.jpg"
+    },
+    {
+      "id": "W5teyyc3I08",
+      "title": "Magic for the Working Class | Old Stickfingers | $84 | #MTG #EDH #BudgetCommander",
+      "published": "2026-12-04T23:00:14+00:00",
+      "url": "https://www.youtube.com/watch?v=W5teyyc3I08",
+      "image": "https://i.ytimg.com/vi/W5teyyc3I08/hqdefault.jpg"
+    },
+    {
       "id": "AKPZE_m6T6U",
       "title": "Gibbon's Commander of the Day | Appa, Steadfast Guardian | Viewer Request | #MTG #EDH #Commander",
       "published": "2026-12-04T18:00:28+00:00",
@@ -83,29 +104,8 @@
       "published": "2026-12-01T06:00:36+00:00",
       "url": "https://www.youtube.com/watch?v=dz1pZP2oTX8",
       "image": "https://i.ytimg.com/vi/dz1pZP2oTX8/hqdefault.jpg"
-    },
-    {
-      "id": "ZuEWvbJCiDg",
-      "title": "Magic for the Working Class | Azusa, Lost but Seeking | $88 | #MTG #EDH #BudgetCommander",
-      "published": "2026-11-30T23:00:31+00:00",
-      "url": "https://www.youtube.com/watch?v=ZuEWvbJCiDg",
-      "image": "https://i.ytimg.com/vi/ZuEWvbJCiDg/hqdefault.jpg"
-    },
-    {
-      "id": "jdquPP7_pFg",
-      "title": "Azusa, Lost but Seeking | $88 Budget Build | MTG for the Working Class | Viewer Request",
-      "published": "2026-11-30T23:00:19+00:00",
-      "url": "https://www.youtube.com/watch?v=jdquPP7_pFg",
-      "image": "https://i.ytimg.com/vi/jdquPP7_pFg/hqdefault.jpg"
-    },
-    {
-      "id": "DAgEuIR4ACU",
-      "title": "Ms. Bumbleflower | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
-      "published": "2026-11-30T18:00:28+00:00",
-      "url": "https://www.youtube.com/watch?v=DAgEuIR4ACU",
-      "image": "https://i.ytimg.com/vi/DAgEuIR4ACU/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-04T21:00:42.390481+00:00"
+  "updated_at": "2026-12-05T08:05:24.466842+00:00"
 }
