@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "dvoEmbVH8dg",
+      "title": "Gibbon's Card of the Day | Temporal Distortion | Episode 343 | #MTG",
+      "published": "2026-12-06T06:00:23+00:00",
+      "url": "https://www.youtube.com/watch?v=dvoEmbVH8dg",
+      "image": "https://i.ytimg.com/vi/dvoEmbVH8dg/hqdefault.jpg"
+    },
+    {
+      "id": "sJQYDIMSG-A",
+      "title": "Commander Deck Doctor and Arena Stream | Hidden Gibbon MTG",
+      "published": "2026-12-05T23:47:16+00:00",
+      "url": "https://www.youtube.com/watch?v=sJQYDIMSG-A",
+      "image": "https://i.ytimg.com/vi/sJQYDIMSG-A/hqdefault.jpg"
+    },
+    {
       "id": "MRLv4_jkDxQ",
       "title": "Drizzt Do'Urden | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
       "published": "2026-12-05T18:00:31+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-02T18:00:26+00:00",
       "url": "https://www.youtube.com/watch?v=1aCTaA6zlks",
       "image": "https://i.ytimg.com/vi/1aCTaA6zlks/hqdefault.jpg"
-    },
-    {
-      "id": "1PdUlYYLhqk",
-      "title": "Gibbon's Card of the Day | Dockside Chef | Episode 339 | #MTG",
-      "published": "2026-12-02T06:00:00+00:00",
-      "url": "https://www.youtube.com/watch?v=1PdUlYYLhqk",
-      "image": "https://i.ytimg.com/vi/1PdUlYYLhqk/hqdefault.jpg"
-    },
-    {
-      "id": "UIf3GMV_Y-g",
-      "title": "Jin-Gitaxias, Progress Tyrant | Control, Artifacts | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-01T18:00:28+00:00",
-      "url": "https://www.youtube.com/watch?v=UIf3GMV_Y-g",
-      "image": "https://i.ytimg.com/vi/UIf3GMV_Y-g/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-05T20:42:52.472194+00:00"
+  "updated_at": "2026-12-06T07:51:17.574828+00:00"
 }
