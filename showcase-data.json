@@ -1,18 +1,32 @@
 {
   "videos": [
     {
+      "id": "1Mala3bDOqU",
+      "title": "Dack Fayden, Helping Hand | Gibbon's Commander of the Day | Viewer Request",
+      "published": "2026-12-06T18:00:30+00:00",
+      "url": "https://www.youtube.com/watch?v=1Mala3bDOqU",
+      "image": "https://i.ytimg.com/vi/1Mala3bDOqU/hqdefault.jpg"
+    },
+    {
+      "id": "3Hn1KA0dQrA",
+      "title": "Dack Fayden, Helping Hand | Goad, Blink | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-06T18:00:27+00:00",
+      "url": "https://www.youtube.com/watch?v=3Hn1KA0dQrA",
+      "image": "https://i.ytimg.com/vi/3Hn1KA0dQrA/hqdefault.jpg"
+    },
+    {
+      "id": "sJQYDIMSG-A",
+      "title": "Commander Deck Doctor and Arena Stream | Hidden Gibbon MTG",
+      "published": "2026-12-06T15:40:31+00:00",
+      "url": "https://www.youtube.com/watch?v=sJQYDIMSG-A",
+      "image": "https://i.ytimg.com/vi/sJQYDIMSG-A/hqdefault.jpg"
+    },
+    {
       "id": "dvoEmbVH8dg",
       "title": "Gibbon's Card of the Day | Temporal Distortion | Episode 343 | #MTG",
       "published": "2026-12-06T06:00:23+00:00",
       "url": "https://www.youtube.com/watch?v=dvoEmbVH8dg",
       "image": "https://i.ytimg.com/vi/dvoEmbVH8dg/hqdefault.jpg"
-    },
-    {
-      "id": "sJQYDIMSG-A",
-      "title": "Commander Deck Doctor and Arena Stream | Hidden Gibbon MTG",
-      "published": "2026-12-05T23:47:16+00:00",
-      "url": "https://www.youtube.com/watch?v=sJQYDIMSG-A",
-      "image": "https://i.ytimg.com/vi/sJQYDIMSG-A/hqdefault.jpg"
     },
     {
       "id": "MRLv4_jkDxQ",
@@ -90,22 +104,8 @@
       "published": "2026-12-03T06:00:24+00:00",
       "url": "https://www.youtube.com/watch?v=_KD-D3wjm3M",
       "image": "https://i.ytimg.com/vi/_KD-D3wjm3M/hqdefault.jpg"
-    },
-    {
-      "id": "LsDwUSYS7GY",
-      "title": "Lucy MacLean, Positively Armed | Tokens, Life Gain | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-02T18:00:30+00:00",
-      "url": "https://www.youtube.com/watch?v=LsDwUSYS7GY",
-      "image": "https://i.ytimg.com/vi/LsDwUSYS7GY/hqdefault.jpg"
-    },
-    {
-      "id": "1aCTaA6zlks",
-      "title": "Lucy MacLean, Positively Armed | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH",
-      "published": "2026-12-02T18:00:26+00:00",
-      "url": "https://www.youtube.com/watch?v=1aCTaA6zlks",
-      "image": "https://i.ytimg.com/vi/1aCTaA6zlks/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-06T07:51:17.574828+00:00"
+  "updated_at": "2026-12-06T20:43:58.756475+00:00"
 }
