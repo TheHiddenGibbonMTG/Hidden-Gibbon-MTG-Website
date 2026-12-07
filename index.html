@@ -116,7 +116,7 @@ section.wrap{padding-top:84px;padding-bottom:84px}
 .head p{margin:10px 0 0;color:var(--fg2);max-width:40em}
 
 /* modules */
-.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
 .mod{padding:24px;display:flex;flex-direction:column;gap:12px}
 .mod .ico{width:46px;height:46px;border-radius:var(--notch);display:grid;place-items:center;border:1px solid var(--line2);background:var(--bg2);color:var(--gold)}
 .mod .ico svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -209,14 +209,14 @@ footer{border-top:1px solid var(--line);background:rgba(6,16,10,.92);padding:44p
 <main id="top">
 <div class="hero wrap">
 <div class="hero-copy">
-<span class="crumb">Hidden Gibbon Command · v6.20.0</span>
+<span class="crumb">Hidden Gibbon Command · v6.21.0</span>
 <h1>Your whole Commander night, <em>one free app.</em></h1>
 <p class="lede">Analyze decks, track your collection, run the table with life and commander damage, and settle rules arguments. No account. No ads. No paywall. Ever.</p>
 <div class="btns">
-<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.20.0/HiddenGibbonCommand-6.20.0-Setup.exe" download>
+<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.21.0/HiddenGibbonCommand-6.21.0-Setup.exe" download>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg>
 <span class="lbl">Download for Windows<small>.EXE · 84 MB</small></span></a>
-<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.20.0/HiddenGibbonCommand-6.20.0.apk" download>
+<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.21.0/HiddenGibbonCommand-6.21.0.apk" download>
 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
 <span class="lbl">Download for Android<small>.APK · 36 MB</small></span></a>
 <a class="btn" href="https://hiddengibbon.com/" target="_blank" rel="noopener">
@@ -238,7 +238,7 @@ footer{border-top:1px solid var(--line);background:rgba(6,16,10,.92);padding:44p
 </div>
 <div class="base"><i></i><i></i><i></i></div>
 <span class="tag t1">STATUS <b>ONLINE</b></span>
-<span class="tag t2">BUILD <b>6.20.0</b></span>
+<span class="tag t2">BUILD <b>6.21.0</b></span>
 <span class="tag t3">COST <b>$0.00</b></span>
 </div>
 </div>
@@ -253,8 +253,9 @@ footer{border-top:1px solid var(--line);background:rgba(6,16,10,.92);padding:44p
 <div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.6 3.2 7.8 8 9 4.8-1.2 8-4.4 8-9V6l-8-3z"/><path d="M12 9v6M9 12h6"/></svg></div><h3>Table</h3><p>Life totals, commander damage, counters, timers and game stats for your pod.</p><span class="code">MOD-04 · PLAY</span></div>
 <div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h6M9 11h6"/></svg></div><h3>Rules</h3><p>Walkthroughs, calculators and a glossary for settling the argument at the table.</p><span class="code">MOD-05 · LEARN</span></div>
 <div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m10 9 4 2-4 2z"/></svg></div><h3>Play &amp; Stream</h3><p>Play any of your decks, then stream it to SpellTable, Discord or OBS with your hand hidden, fair-play rules and a deck code.</p><span class="code">MOD-06 · STREAM</span></div>
-<div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg></div><h3>Budgetizer</h3><p>Give it an expensive card and a budget, and get cheaper cards that do the same job, ranked by how close they are.</p><span class="code">MOD-07 · SAVE</span></div>
+<div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg></div><h3>Budgetizer</h3><p>Give it an expensive card, or a whole deck, and a budget. Get cheaper cards that do the same job, with the ones you already own first.</p><span class="code">MOD-07 · SAVE</span></div>
 <div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></div><h3>Deck Showcase</h3><p>A shareable picture of your deck: commander art, its best five cards, stats and the full decklist.</p><span class="code">MOD-08 · SHARE</span></div>
+<div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg></div><h3>Games</h3><p>Six quick card games for when your pod is still shuffling: a daily Staple Showdown, Who's That Commander?, Odd One Out, Price Check, Mana Math and Art Heist.</p><span class="code">MOD-09 · PLAY</span></div>
 </div>
 <div class="next"><span class="crumb">Next</span><span class="chip">Tournament Manager: pairings, standings and prize support</span></div>
 </section>
