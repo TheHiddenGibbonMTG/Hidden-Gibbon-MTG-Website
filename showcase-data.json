@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "KagDyAgz6Ms",
+      "title": "Gibbon's Card of the Day | Feroz's Ban | Episode 344 | #MTG",
+      "published": "2026-12-07T06:00:31+00:00",
+      "url": "https://www.youtube.com/watch?v=KagDyAgz6Ms",
+      "image": "https://i.ytimg.com/vi/KagDyAgz6Ms/hqdefault.jpg"
+    },
+    {
       "id": "1Mala3bDOqU",
       "title": "Dack Fayden, Helping Hand | Gibbon's Commander of the Day | Viewer Request",
       "published": "2026-12-06T18:00:30+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-12-03T18:00:15+00:00",
       "url": "https://www.youtube.com/watch?v=qBq7aarTwjg",
       "image": "https://i.ytimg.com/vi/qBq7aarTwjg/hqdefault.jpg"
-    },
-    {
-      "id": "_KD-D3wjm3M",
-      "title": "Gibbon's Card of the Day | Shai-Hulud | Episode 340 | #MTG",
-      "published": "2026-12-03T06:00:24+00:00",
-      "url": "https://www.youtube.com/watch?v=_KD-D3wjm3M",
-      "image": "https://i.ytimg.com/vi/_KD-D3wjm3M/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-06T20:43:58.756475+00:00"
+  "updated_at": "2026-12-07T08:37:24.774229+00:00"
 }
