@@ -3467,10 +3467,7 @@ function tabCollCards(){
   wrap.append(h('div',{class:'row'},h('div',{style:'flex:1;min-width:200px'},q),h('div',{style:'width:150px'},colorSel),h('div',{style:'width:150px'},typeSel),h('div',{style:'width:150px'},sortSel)),extraFilters(paintList),listBox);
   paintList();
   // refresh prices button
-  wrap.append(h('div',{class:'row'},h('button',{class:'btn',onclick:async function(){this.disabled=true;this.textContent='Refreshing…';try{const c=loadColl();const names=[...new Set(c.cards.map(x=>x.name))];for(const n of names){const k=SF.peek(n);if(k)k.__stale=true}
-      const ids=c.cards.map(x=>x.name);const fresh=new Map();for(let i=0;i<ids.length;i+=75){const chunk=[...new Set(ids.slice(i,i+75))];const r=await fetchFresh(chunk);for(const [k,v] of r)fresh.set(k,v)}
-      let up=0;for(const x of c.cards){const f=fresh.get(norm(x.name));if(f){const p=priceOf(f,x.finish);if(p&&p!==x.price){x.price=p;up++}}}
-      snapshotValue(c);saveColl(c);toast('Updated '+up+' prices.');paintColl()}catch(e){toast(e.message,true);this.disabled=false;this.textContent='Refresh prices'}}},icon('flip'),'Refresh prices'),h('div',{class:'hint'},'Prices come from Scryfall and change daily. A snapshot is saved each day you use the app.')));
+  wrap.append(h('div',{class:'row'},h('button',{class:'btn',onclick:async function(){this.disabled=true;this.textContent='Refreshing…';/* by exact printing, never by name (6.20.1 fix) */await refreshAllPrices(false);paintColl()}},icon('flip'),'Refresh prices'),h('div',{class:'hint'},'Prices come from Scryfall and change daily. A snapshot is saved each day you use the app.')));
   return wrap;
 }
 async function fetchFresh(names){const m=new Map();const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({identifiers:names.map(n=>({name:n}))})});if(!r.ok)throw new Error('Scryfall returned '+r.status);const j=await r.json();for(const c of (j.data||[])){m.set(norm(c.name),c)}await sleep(120);return m}
@@ -3851,10 +3848,16 @@ async function refreshAllPrices(silent){
     let up=0,doneTo=start,failure=null;const waitMsg=e=>{if(!silent)toast('Scryfall asked us to slow down. Resuming in '+e.detail.secs+' seconds…')};window.addEventListener('sf-wait',waitMsg);
     const apply=(byId,byName,final)=>{
       const c=loadColl();
-      for(const x of c.cards){const f=byId.get(x.id)||byName.get(norm(x.name));if(!f)continue;{const g=byId.get(x.id);if(g){x.fl=flvName(g);x.flv=1}}const p=priceOf(f,x.finish);if(p&&p!==x.price){x.price=p;up++}if(!x.image||/^https:\/\/cards\.scryfall\.io\//.test(x.image)===false){const im=cardImg(f,'small');if(im)x.image=im}x.ban=(f.legalities&&f.legalities.commander==='banned')?1:0;x.rl=f.reserved?1:0;x.gc=!!f.game_changer;if(!x.rarity)x.rarity=f.rarity;if(!x.cmc&&f.cmc!=null)x.cmc=f.cmc;if(!(x.ci&&x.ci.length)&&f.color_identity)x.ci=f.color_identity;if(!x.typeLine&&f.type_line)x.typeLine=f.type_line||'';if(!x.tg){try{const tg=[...A_.tagCard(f)].filter(k=>k!=='other'&&k!=='land');x.tg=tg.join(',')||'-'}catch(e){}}}
+      for(const x of c.cards){
+        /* price and picture come ONLY from this card's own printing. A card with a Scryfall id is never priced from another
+           printing of the same name (that made every owned Sol Ring take the wishlist version's price). Name lookups are
+           only for old entries saved without an id, and for rules info (banned, tags) that is the same in every printing. */
+        const hasId=x.id&&UUID_RE.test(x.id);const own=hasId?byId.get(x.id):byName.get(norm(x.name));const f=own||byName.get(norm(x.name));if(!f)continue;
+        if(hasId&&own){x.fl=flvName(own);x.flv=1}
+        if(own){const p=priceOf(own,x.finish);if(p&&p!==x.price){x.price=p;up++}if(!x.image||/^https:\/\/cards\.scryfall\.io\//.test(x.image)===false){const im=cardImg(own,'small');if(im)x.image=im}}x.ban=(f.legalities&&f.legalities.commander==='banned')?1:0;x.rl=f.reserved?1:0;x.gc=!!f.game_changer;if(!x.rarity)x.rarity=f.rarity;if(!x.cmc&&f.cmc!=null)x.cmc=f.cmc;if(!(x.ci&&x.ci.length)&&f.color_identity)x.ci=f.color_identity;if(!x.typeLine&&f.type_line)x.typeLine=f.type_line||'';if(!x.tg){try{const tg=[...A_.tagCard(f)].filter(k=>k!=='other'&&k!=='land');x.tg=tg.join(',')||'-'}catch(e){}}}
       for(const w of c.wishlist){if(w.ver){const g=byId.get(w.id);if(g){const p=priceOf(g,w.finish||'nonfoil');if(p)w.price=p;w.image=w.image||cardImg(g,'small')}continue}const f=byName.get(norm(w.name));if(f){const p=priceOf(f,'nonfoil');if(p)w.price=p;w.id=w.id||f.id;w.image=w.image||cardImg(f,'small');w.set=w.set||f.set}}
       c.pt=c.pt||{};for(const [k,cd] of byName){const p=priceOf(cd,'nonfoil');if(p)c.pt[k]=p}
-      c.priceCursor=final?0:doneTo;if(final){c.pricesAt=Date.now();c.flagsV=2}snapshotValue(c);saveColl(c)};
+      c.priceCursor=final?0:doneTo;if(final){c.pricesAt=Date.now();c.flagsV=2;c.priceFix=1}snapshotValue(c);saveColl(c)};
     let byId=new Map(),byName=new Map(),pending=0;
     try{
       for(let i=start;i<total;i+=BATCH){
@@ -4549,7 +4552,8 @@ function derivedImg(x){
 async function fetchIdent(idents){return SF.collection(idents)}
 /* ---- daily price schedule ---- */
 const PRICE_DAY=24*3600*1000;
-function pricesDue(){const c=loadColl();if(!c.cards.length&&!c.wishlist.length)return false;return !c.pricesAt||c.flagsV!==2||Date.now()-c.pricesAt>=PRICE_DAY}
+function pricesDue(){const c=loadColl();if(!c.cards.length&&!c.wishlist.length)return false;/* priceFix: 6.20.1 runs one full update right away to put back prices that an older version copied from another printing */
+  return !c.pricesAt||c.flagsV!==2||(c.priceFix!==1&&c.cards.length>0)||Date.now()-c.pricesAt>=PRICE_DAY}
 let priceTry=0,priceWarned=false;
 async function autoPriceTick(){
   if(SETTINGS.autoPrices===false||SETTINGS.online===false||document.hidden)return;
@@ -9462,7 +9466,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.20.0';
+const HG_VERSION='6.20.1';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
