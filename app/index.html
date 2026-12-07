@@ -1884,7 +1884,9 @@ function analyze(resolved,opts){
     let prod=new Set(pm);
     if(!prod.size&&/add (one mana of any color|\{[wubrgc]\})/.test(o)){prod=new Set(COLORS.filter(k=>o.includes('{'+k.toLowerCase()+'}')))}
     if(/any color|any one color|any type|commander's color identity/.test(o))for(const k of (ciArr.length?ciArr:COLORS))prod.add(k);
-    if(r.tags.has('fetchland')&&!prod.size){const ks=COLORS.filter(k=>BASICNAME[k]&&new RegExp(BASICNAME[k],'i').test(o));if(/basic land/.test(o)||ks.length==0)for(const k of ciArr)prod.add(k);else for(const k of ks)if(!ciArr.length||ci.has(k))prod.add(k)}
+    if(r.tags.has('fetchland')&&!prod.size){const ks=COLORS.filter(k=>BASICNAME[k]&&new RegExp(BASICNAME[k],'i').test(o));if(/basic land/.test(o)||ks.length==0)for(const k of ciArr)prod.add(k);else for(const k of ks)if(!ciArr.length||ci.has(k))prod.add(k)
+      /* a fetch land can also find a dual land with that land type in the deck (Bloodstained Mire finds Sacred Foundry, a Mountain Plains) */
+      if(ks.length&&!/basic land/.test(o))for(const d of rows){if(!d.isLand||d===r)continue;const dt=typeLine(d.card);if(!ks.some(k=>new RegExp('\\b'+BASICNAME[k]+'\\b','i').test(dt)))continue;for(const k of (d.card.produced_mana||[]))if(COLORS.includes(k)&&(!ciArr.length||ci.has(k)))prod.add(k)}}
     for(const k of prod)if(sources[k]!==undefined)sources[k]+=r.qty;
     landDetail.push({name:r.card.name,qty:r.qty,prod:[...prod]});
   }
@@ -2651,7 +2653,7 @@ const ICONS={
  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
  dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
  down:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',up:'<path d="M12 20V9M7 13l5-5 5 5M5 4h14"/>',
- play:'<path d="M7 4v16l13-8z"/>',hourglass:'<path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/>',pause:'<path d="M8 4v16M16 4v16"/>',
+ play:'<path d="M7 4v16l13-8z"/>',build:'<rect x="3" y="7" width="11" height="14" rx="2"/><path d="M7 3h10a2 2 0 0 1 2 2v9M8.5 11v6M5.5 14h6"/>',hourglass:'<path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/>',pause:'<path d="M8 4v16M16 4v16"/>',
  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
  check:'<path d="m5 12 5 5 9-10"/>',flip:'<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
@@ -2719,6 +2721,7 @@ const SF=(()=>{
     return null}
   return {
     wantLegal:false,raw:req,collection,lastError:()=>lastErr,byFlavor,
+    peekId:id=>id?mem.get('id:'+id)||null:null,
     peek:name=>mem.get(norm(name))||mem.get(norm(String(name).split('//')[0])),
     seed:cards=>{for(const c of cards){const s=c;mem.set(norm(s.name),s);mem.set(norm(s.name.split('//')[0]),s);mem.set('id:'+s.id,s)}},
     remember,
@@ -2915,7 +2918,7 @@ function cmdDedupe(list,secOf){secOf=secOf||(e=>e.section);const cm=new Set(list
 /* which tabs apply depends on the format: Bracket, Report card, Strategy and Upgrades are Commander ideas */
 function labTabsFor(A){const cm=!A||!A.fmt||A.fmt.cmdr;const all=TAB_LIST.slice();
   if(cm){const i=all.findIndex(t=>t[0]==='overview');all.splice(i+1,0,['format','Format & partners']);return all}
-  const hide=new Set(['review','strategy','upg','power']);return [['format','Format check']].concat(all.filter(t=>!hide.has(t[0])))}
+  const hide=new Set(['review','strategy','upg','power']);return [['cx','Report'],['format','Format check']].concat(all.filter(t=>!hide.has(t[0])))}
 /* "Auto" picks Commander for 80+ card lists or a Commander heading, otherwise a plain 60-card list */
 function labPickFormat(parsed,chosen){
   if(chosen&&chosen!=='Auto')return chosen;
@@ -2955,7 +2958,7 @@ async function labAnalyze(opts){
     LAB.prev=opts.keepPrev?LAB.A:null;
     LAB.resolved=resolved;LAB.A=A_.analyze(resolved,{data:window.HG_DATA,format:fmtName});SF.wantLegal=false;LAB.sim=null;LAB.hand=null;LAB.pt=null;
     LAB.sim=A_.simulate(LAB.A,{iterations:5000,onDraw:true});LAB.simDraw=true;LAB.R=A_.review(LAB.A,LAB.sim);try{mindRecord()}catch(e){}
-    if(!opts.keepTab)LAB.tab=cmdrFmt?'review':'format';
+    if(!opts.keepTab)LAB.tab=cmdrFmt?'review':'cx';
     if(!LAB.name)LAB.name=(LAB.A.cmd&&LAB.A.commanders.map(c=>c.name.split(',')[0]).join(' & '))||'Untitled deck';
     const miss=resolved.filter(r=>!r.card&&(keepSide||r.section!=='side')).length;
     if(miss)toast(miss+' card name'+(miss>1?'s':'')+' not found; see the Overview checks.',true);
@@ -3211,7 +3214,7 @@ async function applySwap(add,cut){
     if(cmdName&&!entries.some(e=>e.section==='commander')){const i=entries.findIndex(e=>norm(e.name)===norm(cmdName));if(i>=0){if(entries[i].qty>1)entries[i].qty--;else entries.splice(i,1)}entries.unshift({name:cmdName,qty:1,section:'commander'})}
     const map=await SF.byNames([...new Set(entries.map(e=>e.name))]);
     const resolved=entries.map(e=>({...e,card:map.get(norm(e.name))||null}));
-    LAB.prev=prev;LAB.resolved=resolved;LAB.A=A_.analyze(resolved,{data:window.HG_DATA});LAB.sim=null;LAB.tab=savedTab;paintLab();
+    LAB.prev=prev;LAB.resolved=resolved;LAB.A=A_.analyze(resolved,{data:window.HG_DATA,format:LAB.fmtName||undefined});LAB.sim=null;LAB.tab=savedTab;paintLab();
     const A=LAB.A;toast(`${add.name} in${cut?`, ${cut} out`:''}. Power ${prev.power} → ${A.power}, bracket ${prev.bracket.suggested} → ${A.bracket.suggested}.`);res()})}
 }
 
@@ -3682,7 +3685,7 @@ function deckCard(d,refresh){
     h('div',{class:'row'},libChips(d),recChip(d,'col:'+d.id),h('button',{class:'btn sm primary',onclick:()=>recordGameDialog('col:'+(d.id||d.name))},icon('check'),'Record game'),(d.wins||d.losses)?h('button',{class:'btn sm ghost',onclick:()=>{rec('wins',-0);const cc=loadDecks();const x=cc.decks.find(z=>z.id===d.id);x.wins=0;x.losses=0;saveColl(cc);refresh()}},'Reset'):null),
     d.notes?h('div',{class:'hint',style:'font-style:italic'},d.notes):null,
     h('div',{class:'row'},h('button',{class:'btn sm primary',onclick:()=>{LAB.text=deckText(d);LAB.commander=d.commander||'';LAB.commander2=d.commander2||'';LAB.format=d.format||'Auto';LAB.name=d.name;LAB.deckId=(libForColl(d)||{}).id||null;LAB.A=null;go('lab');setTimeout(()=>labAnalyze(),60)}},icon('lab'),'Analyze'),
-      h('button',{class:'btn sm',onclick:()=>deckDetail(d)},'Owned vs missing'),h('button',{class:'btn sm',onclick:()=>editDeck(d)},'Edit'),
+      h('button',{class:'btn sm',onclick:()=>deckDetail(d)},'Owned vs missing'),h('button',{class:'btn sm',title:'Open in the Deck Builder',onclick:()=>bdOpenColl(d)},icon('build'),'Build'),h('button',{class:'btn sm',onclick:()=>editDeck(d)},'Edit'),
       h('button',{class:'btn sm','data-draft-toggle':d.id,onclick:()=>{const cc=loadDecks();const x=cc.decks.find(z=>z.id===d.id);if(x){x.draft=!x.draft;x.updated=Date.now();saveColl(cc);toast(x.draft?'Moved "'+x.name+'" to Under construction':'Marked "'+x.name+'" complete');refresh()}}},d.draft?'Mark complete':'Move to drafts'),
       h('button',{class:'iconbtn',title:'Duplicate','aria-label':'Duplicate '+d.name,onclick:()=>{const cc=loadDecks();cc.decks.unshift(Object.assign({},d,{id:uid(),name:d.name+' copy',wins:0,losses:0,updated:Date.now()}));saveColl(cc);refresh()}},icon('copy')),
       h('button',{class:'iconbtn danger',title:'Delete','aria-label':'Delete '+d.name,onclick:function(){confirmInline(this,'Delete?',()=>{const u=undoSnap();const cc=loadDecks();cc.decks=cc.decks.filter(z=>z.id!==d.id);saveColl(cc);refresh();undoToast('Deleted '+d.name,u)})}},icon('trash')))));
@@ -7251,7 +7254,8 @@ function tasteInsights(w){
   const arr=out.filter(x=>Math.abs(x[1])>0.15).sort((a,b)=>b[1]-a[1]);return {likes:arr.filter(x=>x[1]>0).slice(0,5),skips:arr.filter(x=>x[1]<0).slice(-4).reverse()}}
 /* ---- impact engine ---- */
 const _imp=new WeakMap();
-function runAnalysis(res){return A_.analyze(res,{data:window.HG_DATA})}
+/* keep the deck's format: re-running without it turned a Modern deck back into a Commander check */
+function runAnalysis(res){return A_.analyze(res,{data:window.HG_DATA,format:(LAB.A&&LAB.A.fmt&&LAB.A.fmt.name)||LAB.fmtName||undefined})}
 function deckImpact(A){
   if(_imp.has(A))return _imp.get(A);const base=compScore(A);const rows=(LAB.resolved||[]).filter(r=>r.section!=='commander'&&r.card&&!A_.isLand(r.card));const out=[];
   for(const r of rows){const res=LAB.resolved.map(x=>x===r?(x.qty>1?{...x,qty:x.qty-1}:null):x).filter(Boolean);res.push({name:'Filler',qty:1,section:'main',card:FILL});
@@ -7555,7 +7559,7 @@ function ptSideboardDialog(A,onStart){
 function ptLog(P,m,pub){P.log.push({t:Date.now(),turn:P.turn,m,pub:pub||null});if(P.log.length>200)P.log.shift()}
 /* cards to put on the bottom after mulligans. Commander and other multiplayer games: the first mulligan is free (rule 103.5c) */
 function ptBottomN(P){return Math.max(0,(P.mull||0)-(P.free||0))}
-function ptSnap(P){P.hist.push(JSON.stringify({z:{lib:P.lib,hand:P.hand,bf:P.bf,gy:P.gy,ex:P.ex,cmd:P.cmd},i:[...P.inst.values()].map(i=>({id:i.id,cast:i.cast,tapped:i.tapped,fd:i.fd,face:i.face,ctr:i.ctr,x:i.x,y:i.y,atk:!!i.atk})),s:{life:P.life,turn:P.turn,phase:P.phase,land:P.land,mull:P.mull,kept:P.kept,tax:P.tax,drawn:P.drawn,wait:P.wait,pc:P.pc,st:P.st,cdmg:P.cdmg},L:P.log.length}));if(P.hist.length>60)P.hist.shift()}
+function ptSnap(P){P.hist.push(JSON.stringify({z:{lib:P.lib,hand:P.hand,bf:P.bf,gy:P.gy,ex:P.ex,cmd:P.cmd},i:[...P.inst.values()].map(i=>({id:i.id,cast:i.cast,tapped:i.tapped,fd:i.fd,face:i.face,ctr:i.ctr,x:i.x,y:i.y,atk:!!i.atk})),s:{life:P.life,turn:P.turn,phase:P.phase,land:P.land,mull:P.mull,kept:P.kept,tax:P.tax,drawn:P.drawn,wait:P.wait,pc:P.pc,st:P.st,cdmg:P.cdmg,ring:P.ring||null},L:P.log.length}));if(P.hist.length>60)P.hist.shift()}
 function ptUndo(P){const s=P.hist.pop();if(!s)return false;const o=JSON.parse(s);Object.assign(P,o.z,o.s);for(const i of o.i){const t=P.inst.get(i.id);if(t)Object.assign(t,i)}return o}
 function ptType(inst){const t=((inst.card.card_faces&&inst.card.card_faces[inst.face]&&inst.card.card_faces[inst.face].type_line)||inst.card.type_line||'').toLowerCase();return t}
 function ptRow(inst){const t=ptType(inst);return /\bland\b/.test(t)&&!/creature/.test(t)?'land':/creature/.test(t)?'creature':'other'}
@@ -7588,7 +7592,9 @@ function ptFace(inst,big){
 }
 function ptPT(inst){const c=inst.card;const f=c.card_faces&&c.card_faces[inst.face]&&c.card_faces[inst.face].power!=null?c.card_faces[inst.face]:c;const p=Number(f.power),t=Number(f.toughness);if(isNaN(p)||isNaN(t))return null;const d=(inst.ctr['+1/+1']||0)-(inst.ctr['-1/-1']||0);return d?{p:p+d,t:t+d,mod:true}:null}
 function ptCardEl(P,inst,from){
-  const el=h('div',{class:'pt-card'+(inst.tapped?' tapped':'')+(inst.atk?' atk':'')+(inst.card.token?' token':''),'data-id':String(inst.id),tabindex:'0',role:'button','aria-label':inst.card.name+(inst.tapped?' (tapped)':'')},ptFace(inst,false));
+  const rb=from==='bf'&&P.ring&&P.ring.b===inst.id;
+  const el=h('div',{class:'pt-card'+(inst.tapped?' tapped':'')+(inst.atk?' atk':'')+(inst.card.token?' token':'')+(rb?' ringb':''),'data-id':String(inst.id),tabindex:'0',role:'button','aria-label':inst.card.name+(inst.tapped?' (tapped)':'')+(rb?' (your Ring-bearer)':'')},ptFace(inst,false));
+  if(rb)el.append(h('span',{class:'pt-ringbadge',title:'Your Ring-bearer','aria-hidden':'true'},ptRingSVG()));
   const cs=Object.entries(inst.ctr).filter(e=>e[1]);if(cs.length)el.append(h('div',{class:'pt-ctr'},cs.map(([k,v])=>h('span',{},(k==='loyalty'?'♦':k)+' '+v))));
   const pt=ptPT(inst);if(pt)el.append(h('span',{class:'pt-pt'},pt.p+'/'+pt.t));
   el.addEventListener('mouseenter',e=>{if(matchMedia('(hover:hover)').matches)ptPreview(inst)});el.addEventListener('mouseleave',()=>ptPreview(null));
@@ -7693,7 +7699,7 @@ function tabPlay(A,host){
   }
   function cardMenu(ev,inst){
     const c=inst.card;const mv=(z,o,label,msg)=>({label,fn:()=>act(()=>ptMove(P,inst.id,z,Object.assign({board},o||{})),c.name+' to '+msg,{pub:ptPub(inst,'bf',z)})});
-    const it=[{head:c.name},{label:inst.tapped?'Untap':'Tap',fn:()=>act(()=>{inst.tapped=!inst.tapped})},...(G&&/creature/.test(ptType(inst))?[{label:inst.atk?'Remove from combat':'Attack'+(vig(inst)?' (vigilance: stays untapped)':''),fn:()=>act(()=>{inst.atk=!inst.atk;if(inst.atk){if(!vig(inst))inst.tapped=true;P.phase=3}},inst.atk?c.name+' left combat':'Attacked with '+c.name)}]:[]),{label:inst.fd?'Turn face up':'Turn face down',fn:()=>act(()=>{inst.fd=!inst.fd},inst.fd?'Turned '+c.name+' face up':'Turned '+c.name+' face down')}];
+    const it=[{head:c.name},{label:inst.tapped?'Untap':'Tap',fn:()=>act(()=>{inst.tapped=!inst.tapped})},...(G&&/creature/.test(ptType(inst))?[{label:inst.atk?'Remove from combat':'Attack'+(vig(inst)?' (vigilance: stays untapped)':''),fn:()=>act(()=>{inst.atk=!inst.atk;if(inst.atk){if(!vig(inst))inst.tapped=true;P.phase=3}},inst.atk?c.name+' left combat':'Attacked with '+c.name)}]:[]),...(/creature/.test(ptType(inst))&&P.ring&&P.ring.lv&&P.bf.includes(inst.id)?[{label:P.ring.b===inst.id?'Ring-bearer ✓ (choose another…)':'Make your Ring-bearer',fn:()=>ptRingDialog(api)}]:[]),{label:inst.fd?'Turn face up':'Turn face down',fn:()=>act(()=>{inst.fd=!inst.fd},inst.fd?'Turned '+c.name+' face up':'Turned '+c.name+' face down')}];
     if(c.card_faces&&c.card_faces.length>1)it.push({label:'Transform',fn:()=>act(()=>{inst.face=(inst.face+1)%c.card_faces.length},c.name+' transforms')});
     it.push('-',{head:'Counters'});
     const have=Object.keys(inst.ctr||{}).filter(k=>inst.ctr[k]>0);
@@ -7790,11 +7796,12 @@ function tabPlay(A,host){
         h('span',{class:'chip'},'Lands '+lands+' · drops '+P.land),h('span',{class:'chip',title:'Untapped permanents that can make mana (approximate)'},'Mana '+ma.n+(ma.cols.length?' ('+ma.cols.join('')+')':''))),
       h('div',{class:'row',style:'gap:6px'},h('div',{class:'pt-life'},h('button',{class:'btn stpb',onclick:()=>act(()=>{P.life--}),'aria-label':'Lose 1 life'},'−'),G?h('button',{class:'num pt-lifebtn',type:'button','aria-label':'Life '+P.life+'. Change life',onclick:()=>ptGameLife(api)},String(P.life)):h('b',{class:'num'},String(P.life)),h('button',{class:'btn stpb',onclick:()=>act(()=>{P.life++}),'aria-label':'Gain 1 life'},'+')),
         btn('Draw',drawAct,'primary',null,'draw'),(G?(P.wait?btn('Start my turn',nextTurn,'primary','Start my turn: untap and draw','turn'):btn('End turn',endTurn,'primary','End my turn','turn')):btn('Next turn',nextTurn,'primary',null,'turn')),btn('Untap all',()=>act(untapAll,'Untapped everything'),'',null,'untap'),btn('Undo',undo,'',null,'undo'),
-        btn('Shuffle',shuffleAct,'',null,'shuffle'),btn('Scry 1…',()=>scryDialog(1)),btn('Scry 3',()=>scryDialog(3)),btn('Search',searchDialog),(()=>{const st=P.tokState;const b=btn('Token'+(st.st==='done'&&st.list.length?' ('+st.list.length+')':''),tokenDialog);b.setAttribute('data-tokbtn','1');return b})(),btn('Tidy',tidy),btn('Log',logDialog),(G?btn('Roll',ev=>ptGameRoll(api,ev),'','Roll a die or flip a coin','roll'):null),(G?btn('Player',()=>ptGamePlayer(api),'','Poison, energy, Monarch, commander damage and more'):null),(G?btn(P.fair?'Fair play ✓':'Fair play off',()=>ptGameFair(api),P.fair?'':'warn','Fair-play rules and your deck code'):null),(H.stream&&innerWidth>=900?btn('Stream',ptsDialog,'','Stream mode: a window for OBS or SpellTable that keeps your hand hidden'):null),
+        btn('Shuffle',shuffleAct,'',null,'shuffle'),btn('Scry 1…',()=>scryDialog(1)),btn('Scry 3',()=>scryDialog(3)),btn('Search',searchDialog),(()=>{const st=P.tokState;const b=btn('Token'+(st.st==='done'&&st.list.length?' ('+st.list.length+')':''),tokenDialog);b.setAttribute('data-tokbtn','1');return b})(),btn('Tidy',tidy),btn('Log',logDialog),(G?btn('Roll',ev=>ptGameRoll(api,ev),'','Roll a die or flip a coin','roll'):null),(G?btn('Player',()=>ptGamePlayer(api),'','Poison, energy, Monarch, commander damage and more'):null),(ptRingWanted(A,P)?btn('The Ring'+(P.ring&&P.ring.lv?' · '+P.ring.lv:''),()=>ptRingDialog(api),'','The Ring tempts you: level and Ring-bearer'):null),(G?btn(P.fair?'Fair play ✓':'Fair play off',()=>ptGameFair(api),P.fair?'':'warn','Fair-play rules and your deck code'):null),(H.stream&&innerWidth>=900?btn('Stream',ptsDialog,'','Stream mode: a window for OBS or SpellTable that keeps your hand hidden'):null),
         btn('A−',()=>{try{Store.set(PT_SK,Math.round((ptScale()-.15)*100)/100)}catch(e){}repaint()},'','Smaller cards'),btn('A+',()=>{try{Store.set(PT_SK,Math.round((ptScale()+.15)*100)/100)}catch(e){}repaint()},'','Bigger cards'),(A.fmt&&!A.fmt.cmdr?btn('Sideboard',()=>ptSideboardDialog(A,()=>H.restart(A)),'','Swap cards with your sideboard'):null),btn('New game',newGame,'ghost')));
     wrap.append(bar);
     if(!P.kept)wrap.append(h('div',{class:'callout pt-open'},h('b',{},'Opening hand'),' · '+(P.mull?('Mulligan '+P.mull+(P.free?(P.mull===1?' (free, keep 7)':' (bottom '+ptBottomN(P)+')'):'')+'. '):'')+'Keep it or take a London mulligan (draw seven, then bottom one card for each mulligan'+(P.free?'; your first mulligan is free in multiplayer Commander':'')+').',h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn primary',onclick:keepDialog},'Keep'),h('button',{class:'btn',onclick:mulligan},'Mulligan'))));
     board=h('div',{class:'pt-board','data-drop':'bf',style:`--pcw:${cw}px`},h('div',{class:'pt-mat'}),h('div',{id:'pt-prev',class:'pt-prev',hidden:true}));
+    if(P.ring&&P.ring.lv)board.append(ptRingToken(api));
     for(const id of P.bf){const i=P.inst.get(id);const e=ptCardEl(P,i,'bf');e.style.left=(i.x*100)+'%';e.style.top=(i.y*100)+'%';e.addEventListener('pointerdown',ev=>ptDrag(ev,P,i,'bf',ctx));e.addEventListener('contextmenu',ev=>{ev.preventDefault();cardMenu(ev,i)});e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();click(i,'bf')}if(ev.key==='m')menu(i,'bf')});board.append(e)}
     board.addEventListener('contextmenu',ev=>{if(ev.target.closest('.pt-card'))return;ev.preventDefault();boardMenu(ev)});
     if(!P.bf.length)board.append(h('div',{class:'pt-empty'},'Drag cards from your hand onto the table. Click a card to tap it. Right-click (or hold) a card or the table for options, and drag the top card off your library, graveyard or exile.'));
@@ -7852,6 +7859,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05100a;color:#f1efe
 .card.atk{box-shadow:0 0 0 4px #ff4d4d,0 0 28px 4px rgba(255,77,77,.7),0 8px 18px rgba(0,0,0,.55)}
 .atkb{position:absolute;left:50%;top:-16px;transform:translateX(-50%);width:36px;height:36px;border-radius:50%;background:#d93636;color:#fff;font:800 20px/36px var(--f);text-align:center;box-shadow:0 3px 8px rgba(0,0,0,.5);z-index:3}
 .card.tapped .atkb{transform:translateX(-50%) rotate(-90deg)}
+.card.ring{box-shadow:0 0 0 3px #e9b949,0 0 26px 4px rgba(233,185,73,.65),0 8px 18px rgba(0,0,0,.55)}
+.ringb{position:absolute;right:-12px;top:-12px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#4a3510,#120c03);color:#f2c650;font:800 22px/32px var(--f);text-align:center;box-shadow:0 0 12px #e9b949;z-index:3}
+.tag.ring{border-color:#e9b949;color:#f6dc8a}
+.fx-ring{left:24px;top:330px;width:1440px;text-align:center;animation:fxturn 2.2s ease forwards}.fx-ring b{display:block;font:800 78px/1 var(--f);color:#f2c650;letter-spacing:.06em;text-shadow:0 0 30px rgba(233,185,73,.9),0 6px 30px rgba(0,0,0,.8)}.fx-ring span{display:block;margin-top:10px;font:700 34px/1 var(--f);color:#fff;letter-spacing:.2em;text-shadow:0 4px 18px rgba(0,0,0,.8)}
 .prev{position:relative}
 .prev .pcard{position:absolute;inset:12px;width:auto;height:auto;background:none;box-shadow:none;border-radius:0}
 .prev .pcard img{object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.6))}
@@ -8008,11 +8019,11 @@ function ptsPush(){
   const lay=PTS.opts.place==='rows'?ptsFitRows(ptsGroups(P),1440,700):ptsFitTable(P,1440,700);
   const old=new Map();[...bfz.children].forEach(c=>old.set(c.dataset.k,c));let hovX=null;
   for(const it of (lay?lay.out:[])){const g=it.g,i=g.inst,n=g.ids.length,cw=it.w,hl=g.ids.includes(PT.hover);
-    if(PT.hover!=null&&g.ids.includes(PT.hover))hovX=it.x+cw/2;const big=cw>200;const sig=[ptsImg(i,big)||i.card.name,i.fd?1:0,JSON.stringify(i.ctr||{}),i.face||0,n,big?1:0,i.atk?1:0].join('~');
+    if(PT.hover!=null&&g.ids.includes(PT.hover))hovX=it.x+cw/2;const big=cw>200;const rb=!!(P.ring&&P.ring.lv&&P.ring.b===i.id);const sig=[ptsImg(i,big)||i.card.name,i.fd?1:0,JSON.stringify(i.ctr||{}),i.face||0,n,big?1:0,i.atk?1:0,rb?1:0].join('~');
     let el=old.get(g.key);old.delete(g.key);
     if(!el){el=E('div','card');el.dataset.k=g.key;bfz.append(el)}
-    if(el.dataset.sig!==sig){el.innerHTML='';face(el,i,cw,{big});if(n>1)el.append(E('div','cnt','×'+n));if(i.atk)el.append(E('div','atkb','⚔'));el.dataset.sig=sig}
-    el.className='card'+(i.tapped?' tapped':'')+(n>1?' stack':'')+(hl?' hl':'')+(i.atk?' atk':'');
+    if(el.dataset.sig!==sig){el.innerHTML='';face(el,i,cw,{big});if(n>1)el.append(E('div','cnt','×'+n));if(i.atk)el.append(E('div','atkb','⚔'));if(rb)el.append(E('div','ringb','◯'));el.dataset.sig=sig}
+    el.className='card'+(i.tapped?' tapped':'')+(n>1?' stack':'')+(hl?' hl':'')+(i.atk?' atk':'')+(rb?' ring':'');
     el.style.width=cw+'px';el.style.height=Math.round(cw*1.4)+'px';el.style.left=Math.round(it.x)+'px';el.style.top=Math.round(it.y)+'px'}
   old.forEach(el=>el.remove());
   /* side: fair play and status, the card you point at, recent actions */
@@ -8031,6 +8042,7 @@ function ptsPush(){
   Object.entries(P.pc||{}).forEach(([k,v])=>{if(!v)return;const t=E('span','tag'+(k==='poison'?' bad':''));t.append(d.createTextNode((PCN[k]||k)+' '),E('b',null,String(v)));r3.append(t)});
   const STN={monarch:'♛ Monarch',initiative:'Initiative',blessing:"City's blessing",day:'☀ Day',night:'☾ Night'};
   (P.st||[]).forEach(k=>r3.append(E('span','tag gold',STN[k]||k)));
+  if(P.ring&&P.ring.lv){const t=E('span','tag ring');t.append(d.createTextNode('◯ The Ring '),E('b',null,'L'+P.ring.lv));const bi=P.ring.b!=null&&P.bf.includes(P.ring.b)?P.inst.get(P.ring.b):null;if(bi)t.append(d.createTextNode(' · '+bi.card.name.split(' // ')[0].split(',')[0]));r3.append(t)}
   (P.cdmg||[]).forEach(o=>{if(!o.d)return;const t=E('span','tag'+(o.d>=15?' bad':''));t.append(d.createTextNode('Cmdr dmg · '+o.name+' '),E('b',null,String(o.d)));r3.append(t)});
   if(r3.childNodes.length)st.append(r3);
   if(PTS.opts.brand)st.append(E('div','brand','HIDDEN GIBBON COMMAND · hiddengibbon.com'));
@@ -8058,6 +8070,7 @@ function ptsPush(){
   const fx=el=>{el.addEventListener('animationend',()=>el.remove());fxl.append(el)};
   for(const ev of (P.fxq||[])){if(ev.id<=PTS.fxSeen)continue;PTS.fxSeen=ev.id;
     if(ev.k==='reveal'){const o=E('div','fx fx-rev'),c=E('div','card');if(ev.img){const im=E('img');im.src=ev.img;im.alt=ev.name;c.append(im)}else{const t=E('div','txt');t.textContent=ev.name;c.append(t)}o.append(c,E('div','cap','Revealed'+(ev.from==='hand'?' from hand':ev.from==='lib'?' from the library':'')+': '+ev.name));fx(o)}
+    else if(ev.k==='ring'){const o=E('div','fx fx-ring'),b=E('div');b.append(E('b',null,'THE RING TEMPTS YOU'),E('span',null,'LEVEL '+ev.lv+(ev.lv>=4?' · FULL POWER':'')));o.append(b);fx(o)}
     else if(ev.k==='roll'){const o=E('div','fx fx-roll'),b=E('div');b.append(E('b',null,ev.v),E('span',null,ev.sides===2?'COIN FLIP':'ROLLED A '+String(ev.label).toUpperCase()));o.append(b);fx(o)}}
   if((P.shuf||0)>PTS.shuf){PTS.shuf=P.shuf;fx(E('div','fx fx-shuf','Shuffled'))}
   if(PTS.turn!=null&&P.turn!==PTS.turn&&!P.wait)fx(E('div','fx fx-turn','Turn '+P.turn));
@@ -8273,6 +8286,7 @@ function ptGamePlayer(api){const P=api.P;const box=h('div',{class:'stack'});
     if((P.pc.poison||0)>=10)box.append(h('div',{class:'callout',style:'border-color:var(--bad)'},'Ten poison counters: that is a loss.'));
     box.append(h('h4',{style:'margin:6px 0 0'},'At the table'));
     box.append(h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},PT_STS.map(([k,l])=>{const on=(P.st||[]).includes(k);return h('button',{class:'btn sm'+(on?' primary':''),type:'button','aria-pressed':String(on),onclick:()=>{api.act(()=>{P.st=on?P.st.filter(x=>x!==k):[...(P.st||[]),k]},(on?'No longer ':'Became ')+(k==='blessing'?"the City's blessing holder":k==='initiative'?'the one with the initiative':'the Monarch'));paint()}},l)})));
+    box.append(h('div',{class:'row',style:'gap:6px;align-items:center'},h('button',{class:'btn sm',type:'button',onclick:()=>{try{d.close()}catch(e){}ptRingDialog(api)}},ptRingSVG(),P.ring&&P.ring.lv?'The Ring · level '+P.ring.lv:'The Ring tempts you…')));
     const dn=(P.st||[]).includes('day')?'day':(P.st||[]).includes('night')?'night':'';
     box.append(h('div',{class:'row',style:'gap:6px;align-items:center;flex-wrap:wrap'},h('span',{class:'hint'},'Day / night:'),
       ...[['','Neither'],['day','Day'],['night','Night']].map(([k,l])=>h('button',{class:'btn sm'+(dn===k?' primary':''),type:'button','aria-pressed':String(dn===k),onclick:()=>{if(dn===k)return;api.act(()=>{P.st=(P.st||[]).filter(x=>x!=='day'&&x!=='night').concat(k?[k]:[])},k?'It became '+k:'Day/night ended');paint()}},l))));
@@ -8285,6 +8299,32 @@ function ptGamePlayer(api){const P=api.P;const box=h('div',{class:'stack'});
     box.append(h('div',{class:'row',style:'flex-wrap:nowrap'},nm,h('button',{class:'btn',type:'button',onclick:add},'Add')));
     box.append(h('div',{class:'hint'},'Everything here shows on the stream when it is not zero.'))};
   paint();const d=dialog('You',box);d.classList.add('sheet')}
+/* The Ring tempts you (Lord of the Rings): an emblem with four levels and a Ring-bearer you choose each time */
+const PT_RING=['Your Ring-bearer is legendary and can\'t be blocked by creatures with greater power.',
+  'Whenever your Ring-bearer attacks, draw a card, then discard a card.',
+  'Whenever your Ring-bearer becomes blocked by a creature, that creature\'s controller sacrifices it at end of combat.',
+  'Whenever your Ring-bearer deals combat damage to a player, each opponent loses 3 life.'];
+function ptRingSVG(){return new SafeHTML('<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="8" ry="7.2" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="12" cy="13" rx="8" ry="7.2" fill="none" stroke="#fff6" stroke-width="1" stroke-dasharray="3 5"/></svg>')}
+/* show the Ring button when the deck can tempt you, or once you have been tempted */
+function ptRingWanted(A,P){if(P&&P.ring&&P.ring.lv)return true;try{return (A.rows||[]).some(r=>/the ring tempts you/i.test(String((r.card&&(r.card.oracle_text||(r.card.card_faces||[]).map(f=>f.oracle_text||'').join(' ')))||'')))}catch(e){return false}}
+function ptRingName(P){const i=P.ring&&P.ring.b!=null&&P.bf.includes(P.ring.b)?P.inst.get(P.ring.b):null;return i?i.card.name.split(' // ')[0]:''}
+function ptRingToken(api){const P=api.P;const lv=P.ring.lv;const bn=ptRingName(P);
+  return h('button',{class:'pt-ringtok',type:'button','aria-label':'The Ring, level '+lv+(bn?', Ring-bearer '+bn:', no Ring-bearer')+'. Open',title:'The Ring: tap to be tempted again or change your Ring-bearer',onpointerdown:e=>e.stopPropagation(),onclick:e=>{e.stopPropagation();ptRingDialog(api)}},
+    h('span',{class:'pt-ringart'},ptRingSVG()),h('span',{class:'pt-ringtxt'},h('b',{},'The Ring'),h('span',{class:'pt-ringpips','aria-hidden':'true'},[1,2,3,4].map(n=>h('i',{class:n<=lv?'on':''}))),h('small',{},bn?'Bearer: '+bn:'Choose a Ring-bearer')))}
+function ptRingDialog(api){const P=api.P;let d;
+  const creatures=()=>P.bf.map(id=>P.inst.get(id)).filter(i=>i&&/creature/.test(ptType(i)));
+  const paint=()=>{const R=P.ring||{lv:0,n:0,b:null};const bearer=R.b!=null&&P.bf.includes(R.b)?R.b:null;box.innerHTML='';
+    box.append(h('div',{class:'pt-ringhead'},h('span',{class:'pt-ringart big'},ptRingSVG()),h('div',{},h('b',{style:'font:700 20px var(--f-display)'},R.lv?'Level '+R.lv+' of 4':'Not tempted yet'),h('div',{class:'hint'},R.n?'Tempted '+R.n+' time'+(R.n===1?'':'s')+' this game':'Each time the Ring tempts you, it gains the next ability and you choose a Ring-bearer.'))));
+    box.append(h('ol',{class:'pt-ringlist'},PT_RING.map((t,i)=>h('li',{class:i<R.lv?'on':''},t))));
+    box.append(h('button',{class:'btn primary',type:'button',onclick:()=>{api.act(()=>{const r=Object.assign({lv:0,n:0,b:null},P.ring);r.n++;r.lv=Math.min(4,r.lv+1);const cs=creatures();if(cs.length===1)r.b=cs[0].id;else if(r.b!=null&&!P.bf.includes(r.b))r.b=null;P.ring=r},'The Ring tempts you'+((P.ring&&P.ring.lv>=4)?' (already level 4)':' (level '+Math.min(4,((P.ring&&P.ring.lv)||0)+1)+')'));
+      try{ptFx(P,{k:'ring',lv:P.ring.lv})}catch(e){}paint()}},ptRingSVG(),'The Ring tempts you'));
+    const cs=creatures();
+    box.append(h('h4',{style:'margin:6px 0 0'},'Ring-bearer'));
+    if(!cs.length)box.append(h('div',{class:'hint'},'You control no creatures. You are still tempted; choose a Ring-bearer when you have one.'));
+    else box.append(h('div',{class:'pt-ringpick'},cs.map(i=>{const on=bearer===i.id;return h('button',{class:'btn sm'+(on?' primary':''),type:'button','aria-pressed':String(on),onclick:()=>{if(on)return;api.act(()=>{P.ring=Object.assign({lv:0,n:0,b:null},P.ring,{b:i.id})},'Ring-bearer: '+i.card.name);paint()}},i.card.name.split(' // ')[0])})));
+    if(R.lv)box.append(h('div',{class:'row'},h('span',{class:'spacer'}),h('button',{class:'btn sm ghost',type:'button',onclick:function(){confirmInline(this,'Reset the Ring?',()=>{api.act(()=>{P.ring=null},'The Ring was reset');paint()})}},'Reset')));
+    box.append(h('div',{class:'hint'},'The Ring shows on your table and on the stream. Your Ring-bearer gets a ring badge.'))};
+  const box=h('div',{class:'stack'});paint();d=dialog('The Ring tempts you',box);d.addEventListener('close',()=>{try{api.repaint()}catch(e){}})}
 /* fair play: what it does, the deck code, the decklist to share */
 function ptGameFair(api){const P=api.P,A=api.A;let d;
   const copy=async(txt,btn)=>{try{await navigator.clipboard.writeText(txt);toast('Copied');}catch(e){ta.hidden=false;ta.focus();ta.select();toast('Select all and copy the list below.')}};
@@ -8304,7 +8344,7 @@ function ptGameFair(api){const P=api.P,A=api.A;let d;
 function ptKeysHelp(){const rows=[['D','Draw a card'],['N','End turn / start my turn (Next turn in Deck Lab)'],['U','Untap all'],['Z','Undo'],['S','Shuffle'],['R','Roll a die or flip a coin (Play & Stream)'],['?','This list']];
   dialog('Keyboard shortcuts',h('div',{class:'stack',style:'gap:4px'},rows.map(([k,l])=>h('div',{class:'row',style:'gap:10px;flex-wrap:nowrap'},h('kbd',{class:'chip',style:'min-width:2.4em;justify-content:center'},k),h('span',{},l))),h('div',{class:'hint'},'Right-click (or hold) any card or pile for more options.')))}
 (function(){const st=document.createElement('style');st.id='hg-game20';
-st.textContent='.pt-lifebtn{font:600 20px var(--f-display);min-width:34px;text-align:center;background:none;border:0;color:inherit;cursor:pointer;padding:2px 4px;border-radius:6px}.pt-lifebtn:hover{background:var(--bg3,rgba(127,127,127,.15))}'+
+st.textContent='.pt-ringtok{position:absolute;right:10px;top:10px;z-index:6;display:flex;gap:8px;align-items:center;padding:6px 12px 6px 6px;border-radius:999px;border:1.5px solid #d9a93a;background:radial-gradient(circle at 30% 30%,#3a2a0c,#1a1206);color:#f6dc8a;cursor:pointer;box-shadow:0 0 18px rgba(217,169,58,.45);font:inherit}.pt-ringtok:hover{box-shadow:0 0 26px rgba(217,169,58,.75)}.pt-ringart{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#4a3510,#120c03);color:#e9b949;flex:none}.pt-ringart svg{width:24px;height:24px}.pt-ringart.big{width:64px;height:64px}.pt-ringart.big svg{width:46px;height:46px;filter:drop-shadow(0 0 6px #e9b94988)}.pt-ringtxt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.pt-ringtxt b{font:700 13px var(--f-display)}.pt-ringtxt small{font-size:11px;color:#e8d6a8;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt-ringpips{display:flex;gap:3px;margin:2px 0}.pt-ringpips i{width:9px;height:9px;border-radius:50%;border:1.5px solid #d9a93a}.pt-ringpips i.on{background:#f2c650;box-shadow:0 0 6px #f2c650}.pt-ringhead{display:flex;gap:14px;align-items:center}.pt-ringlist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}.pt-ringlist li{color:var(--fg3)}.pt-ringlist li.on{color:var(--fg);font-weight:600}.pt-ringlist li.on::marker{color:var(--gold)}.pt-ringpick{display:flex;gap:6px;flex-wrap:wrap}.pt-card.ringb{box-shadow:0 0 0 2px #e9b949,0 0 16px rgba(233,185,73,.6)}.pt-ringbadge{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#1a1206;color:#f2c650;display:grid;place-items:center;z-index:3;box-shadow:0 0 8px #e9b949}.pt-ringbadge svg{width:15px;height:15px}.pt-lifebtn{font:600 20px var(--f-display);min-width:34px;text-align:center;background:none;border:0;color:inherit;cursor:pointer;padding:2px 4px;border-radius:6px}.pt-lifebtn:hover{background:var(--bg3,rgba(127,127,127,.15))}'+
 '.pt-bar .btn.warn{border-color:var(--warn);color:var(--warn)}'+
 '.pt-card.atk{box-shadow:0 0 0 3px var(--bad),0 0 18px -2px var(--bad)}.pt-card.atk::after{content:"⚔";position:absolute;left:50%;top:-10px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:var(--bad);color:#fff;font:700 12px/22px var(--f);text-align:center;z-index:2}';
 document.head.append(st)})();
@@ -8758,6 +8798,7 @@ MODULES.kill={render:ktView,leave(){try{ktStopTimers()}catch(e){}
 @keyframes ktPop{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 120px)) rotate(var(--r));opacity:0}}
 @media (prefers-reduced-motion:reduce){.kt-clock i,.kt-vs,.kt-streak.hot,.kt-spin{animation:none}.kt-who-art,.kt-duel-card,.kt-odd-card,.kt-tile{transition:none}.kt-who-card,.kt-clues li.open{animation:none}}
 .home7:has(>:nth-child(8))>*{grid-column:span 3}
+.home7:has(>:nth-child(9))>*{grid-column:span 4}
 `;document.head.append(st)})();
 
 /* ===== v6.21.0 Killing Time, part 2: Price Check (higher or lower chain), Mana Math (60-second mana value rush)
@@ -10189,7 +10230,7 @@ function rules3Index(push){
   RULE_SECS.splice(0,RULE_SECS.length,...order.map(k=>[k,names[k]]));})();
 
 /* ===== UI v2: HUD bar, command palette, count-up and draw-in ===== */
-const ROUTE_NAMES={home:'Home',lab:'Deck Lab',doctor:'Deck Doctor',budget:'Budgetizer',play:'Play & Stream',kill:'Killing Time',collection:'Collection',table:'Table',rules:'Rules',about:'About',contact:'Contact',health:'Health'};
+const ROUTE_NAMES={home:'Home',build:'Deck Builder',lab:'Deck Lab',doctor:'Deck Doctor',budget:'Budgetizer',play:'Play & Stream',kill:'Killing Time',collection:'Collection',table:'Table',rules:'Rules',about:'About',contact:'Contact',health:'Health'};
 function initHUD(){
   const main=$('main');if(!main||$('#hud'))return;
   const trig=h('button',{class:'hud-search',onclick:openPalette,'aria-label':'Open command palette'},icon('search'),h('span',{class:'hs-t'},'Search decks, cards and rules'),h('kbd',{},navigator.platform&&/mac/i.test(navigator.platform)?'⌘K':'Ctrl K'));
@@ -10212,7 +10253,7 @@ function animateIn(){
 /* command palette */
 function paletteItems(){
   const items=[];const add=(group,label,sub,run)=>items.push({group,label,sub:sub||'',run});
-  add('Go to','Home','',()=>go('home'));add('Go to','Deck Lab','Analyze a decklist',()=>go('lab'));add('Go to','Deck Doctor','Cut a list down to 100',()=>go('doctor'));add('Go to','Budgetizer','Cheaper cards for an expensive one',()=>go('budget'));add('Go to','Play & Stream','Play a deck, stream it to OBS or SpellTable',()=>go('play'));add('Go to','Killing Time','Games: Staple Showdown, Who\'s That Commander, Odd One Out, Price Check, Mana Math, Art Heist',()=>go('kill'));add('Go to','Collection','Cards, decklists, trades',()=>go('collection'));add('Go to','Table','Life tracker',()=>go('table'));add('Go to','Rules','Companion',()=>go('rules'));
+  add('Go to','Home','',()=>go('home'));add('Go to','Deck Builder','Build a deck card by card',()=>go('build'));add('Go to','Deck Lab','Analyze a decklist',()=>go('lab'));add('Go to','Deck Doctor','Cut a list down to 100',()=>go('doctor'));add('Go to','Budgetizer','Cheaper cards for an expensive one',()=>go('budget'));add('Go to','Play & Stream','Play a deck, stream it to OBS or SpellTable',()=>go('play'));add('Go to','Killing Time','Games: Staple Showdown, Who\'s That Commander, Odd One Out, Price Check, Mana Math, Art Heist',()=>go('kill'));add('Go to','Collection','Cards, decklists, trades',()=>go('collection'));add('Go to','Table','Life tracker',()=>go('table'));add('Go to','Rules','Companion',()=>go('rules'));
   add('Actions','Analyze the demo deck','Atraxa sample list',()=>{LAB.text=DEMO_DECK;LAB.commander="Atraxa, Praetors' Voice";LAB.name='Atraxa demo';LAB.deckId=null;LAB.A=null;go('lab');setTimeout(()=>labAnalyze(),60)});
   add('Actions','New analysis','Paste a decklist',()=>{LAB.A=null;LAB.deckId=null;LAB.name='';go('lab');paintLab&&setTimeout(paintLab,30)});
   add('Actions','Open deck library','Saved Deck Lab decks',()=>{go('lab');setTimeout(openLibraryDialog,80)});
@@ -10254,7 +10295,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.21.0';
+const HG_VERSION='6.22.0';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
@@ -13863,6 +13904,798 @@ MODULES.budget.render=budgetView;
 .bzd-note{display:flex;gap:8px;align-items:center;color:var(--fg2);font-size:13px;padding:8px}.bzd-note.good{color:color-mix(in srgb,var(--good) 60%,var(--fg))}.bzd-note.bad{color:var(--bad)}
 `;document.head.append(st)})();
 
+/* ===== v6.22 Deck Builder: build a deck card by card, the way Archidekt and Moxfield do.
+   Search or drag cards in (from Scryfall, EDHREC and other sites), pick the exact version of each card, see the deck as a
+   list, a grid, stacks or text, mark the cards you own, then save it to Collection (and so to the Deck Lab library).
+   A deck where every card is owned is saved as complete; anything else goes to Under construction. ===== */
+const BD_KEY='hg.builder.v1';
+const BD_SECS=[['commander','Commander'],['main','Main deck'],['side','Sideboard'],['maybe','Maybeboard']];
+let BD=null;
+const BDV={q:'',res:null,resQ:'',page:1,busy:false,hist:[],redo:[],ownF:'all',lastSave:0};
+function bdLoad(){if(BD)return BD;let o=null;try{o=Store.get(BD_KEY,null)}catch(e){}
+  BD=Object.assign({decks:[],cur:null,view:'list',group:'type',sort:'mv',target:'main',onlyCI:true,size:'m'},o||{});
+  BD.decks=(BD.decks||[]).filter(d=>d&&d.id).map(d=>Object.assign({name:'',format:'Commander',cards:[],updated:Date.now()},d,{cards:(d.cards||[]).filter(e=>e&&e.name)}));
+  if(!BD.decks.some(d=>d.id===BD.cur))BD.cur=BD.decks[0]?BD.decks[0].id:null;return BD}
+function bdSave(){try{Store.set(BD_KEY,BD)}catch(e){}}
+function bdCur(){bdLoad();let d=BD.decks.find(x=>x.id===BD.cur);if(!d){d=bdNewDeck();}return d}
+function bdNewDeck(name){bdLoad();const d={id:uid(),name:name||'',format:'Commander',cards:[],created:Date.now(),updated:Date.now()};BD.decks.unshift(d);BD.cur=d.id;bdSave();BDV.hist=[];BDV.redo=[];return d}
+const bdKey=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------------------------------------------------------------- card data */
+function bdCardOf(e){return (e.id&&SF.peekId(e.id))||SF.peek(e.name)||null}
+let _bdResolving=false;
+async function bdResolve(d){
+  if(_bdResolving)return false;const miss=d.cards.filter(e=>!bdCardOf(e)&&!e.bad);if(!miss.length)return false;
+  _bdResolving=true;let changed=false;
+  try{const ids=miss.filter(e=>e.id).map(e=>e.id);if(ids.length)await SF.byIds(ids);
+    const left=miss.filter(e=>!bdCardOf(e));
+    const pr=left.filter(e=>e.set&&e.cn);let pm=new Map();if(pr.length){try{pm=await SF.byPrints(pr)}catch(x){}}
+    for(const e of pr){const c=pm.get((e.set+'/'+e.cn).toLowerCase());if(c){e.id=c.id;changed=true}}
+    const names=left.filter(e=>!bdCardOf(e)).map(e=>e.name);
+    if(names.length){const m=await SF.byNames([...new Set(names)]);for(const e of left){if(bdCardOf(e))continue;const c=m.get(norm(e.name))||m.get(norm(String(e.name).split('//')[0]));if(c){e.id=e.id||c.id;if(norm(c.name)!==norm(e.name)&&!norm(c.name).startsWith(norm(e.name)))e.name=c.name;changed=true}else{e.bad=1;changed=true}}}
+    for(const e of miss)if(bdCardOf(e)){changed=true;delete e.bad}
+  }catch(x){toast(x.message||'Could not look up some cards.',true)}
+  _bdResolving=false;if(changed)bdSave();return changed}
+
+/* ---------------------------------------------------------------- facts about a card */
+const bdFront=c=>String((c&&((c.card_faces&&c.card_faces[0]&&c.card_faces[0].type_line)||c.type_line))||'');
+const bdIsLand=c=>/\bLand\b/.test(bdFront(c));
+const bdMV=c=>c?(bdIsLand(c)?0:Number(c.cmc)||0):0;
+function bdType(c){const t=bdFront(c);
+  for(const k of ['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment','Land'])if(new RegExp('\\b'+k+'\\b').test(t))return k;return 'Other'}
+const BD_TYPE_ORDER=['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment','Land','Other'];
+const BD_TYPE_PL={Creature:'Creatures',Planeswalker:'Planeswalkers',Battle:'Battles',Instant:'Instants',Sorcery:'Sorceries',Artifact:'Artifacts',Enchantment:'Enchantments',Land:'Lands',Other:'Other'};
+const BD_ROLES=[['land','Lands'],['acceleration','Ramp'],['draw','Card draw'],['sweeper','Board wipes'],['counterspell','Counterspells'],['removal','Removal'],['tutor','Tutors'],['protection','Protection'],['recursion','Recursion'],['tokens','Tokens'],['finisher','Finishers'],['other','Other']];
+function bdRole(c){if(!c)return 'other';if(bdIsLand(c))return 'land';let t;try{t=A_.tagCard(c)}catch(e){t=new Set()}
+  for(const [k] of BD_ROLES)if(k!=='land'&&k!=='other'&&t.has(k))return k;if(t.has('answer'))return 'removal';return 'other'}
+function bdColorGroup(c){if(!c)return 'Unknown';if(bdIsLand(c))return 'Lands';const ci=c.colors&&c.colors.length?c.colors:((c.card_faces&&c.card_faces[0]&&c.card_faces[0].colors)||[]);
+  if(!ci.length)return 'Colorless';if(ci.length>1)return 'Multicolor';return A_.COLOR_NAME[ci[0]]||ci[0]}
+const BD_COLOR_ORDER=['White','Blue','Black','Red','Green','Multicolor','Colorless','Lands','Unknown'];
+function bdGroupOf(e,c,by){
+  if(by==='type')return c?bdType(c):'Unknown';
+  if(by==='mv')return !c?'Unknown':bdIsLand(c)?'Lands':(bdMV(c)>=7?'7+':String(bdMV(c)));
+  if(by==='color')return bdColorGroup(c);
+  if(by==='role')return bdRole(c);
+  if(by==='own')return e.__own?'Owned':'Not owned yet';
+  return 'All cards'}
+function bdGroupLabel(g,by){if(by==='type')return BD_TYPE_PL[g]||g;if(by==='mv')return /^\d|7\+/.test(g)?'Mana value '+g:g;if(by==='role')return (BD_ROLES.find(r=>r[0]===g)||[0,g])[1];return g}
+function bdGroupRank(g,by){
+  if(by==='type'){const i=BD_TYPE_ORDER.indexOf(g);return i<0?99:i}
+  if(by==='mv'){if(g==='Lands')return 98;if(g==='Unknown')return 99;return g==='7+'?7:Number(g)}
+  if(by==='color'){const i=BD_COLOR_ORDER.indexOf(g);return i<0?99:i}
+  if(by==='role'){const i=BD_ROLES.findIndex(r=>r[0]===g);return i<0?99:i}
+  if(by==='own')return g==='Owned'?1:0;return 0}
+const bdPrice=(e,c)=>c?priceOf(c,e.fin||'nonfoil'):0;
+function bdSorter(by){return (a,b)=>{const ca=a.__c,cb=b.__c;
+  if(by==='price')return bdPrice(b,cb)-bdPrice(a,ca)||a.name.localeCompare(b.name);
+  if(by==='mv')return bdMV(ca)-bdMV(cb)||a.name.localeCompare(b.name);
+  if(by==='type')return bdType(ca).localeCompare(bdType(cb))||a.name.localeCompare(b.name);
+  return a.name.localeCompare(b.name)}}
+
+/* ---------------------------------------------------------------- owned */
+function bdHave(e,owned){return isBasicName(e.name)?e.qty:ownedOf(owned,e.name)}
+function bdOwned(e,owned){if(e.own===true)return true;if(e.own===false)return false;return isBasicName(e.name)||bdHave(e,owned)>=e.qty}
+
+/* ---------------------------------------------------------------- deck rules */
+function bdCI(d){const s=new Set();for(const e of d.cards){if(e.sec!=='commander')continue;const c=bdCardOf(e);for(const k of ((c&&c.color_identity)||[]))s.add(k)}return s}
+const bdCanCmd=c=>{if(!c)return false;const t=bdFront(c),o=String(c.oracle_text||(c.card_faces&&c.card_faces[0]&&c.card_faces[0].oracle_text)||'');return (/Legendary/.test(t)&&/Creature/.test(t))||/can be your commander/i.test(o)||/Legendary.*(Background)/.test(t)};
+const bdAnyNumber=c=>/a deck can have any number|a deck can have up to/i.test(String((c&&(c.oracle_text||(c.card_faces&&c.card_faces.map(f=>f.oracle_text||'').join(' '))))||''));
+function bdIssues(e,c,d,ci){const out=[];if(!c){if(e.bad)out.push('Scryfall does not know this name');return out}
+  const fm=HGFmt.get(d.format);
+  if(fm.key&&c.legalities&&c.lg){const l=c.legalities[fm.key];if(l==='banned')out.push('Banned in '+d.format);else if(l==='not_legal')out.push('Not legal in '+d.format)}
+  if(fm.cmdr&&ci&&e.sec!=='side'&&e.sec!=='maybe'&&d.cards.some(x=>x.sec==='commander')&&e.sec!=='commander'){const off=(c.color_identity||[]).filter(k=>!ci.has(k));if(off.length)out.push('Outside your commander\'s colors')}
+  if(fm.single&&e.sec==='main'&&e.qty>1&&!isBasicName(e.name)&&!bdAnyNumber(c))out.push('Commander decks allow one copy');
+  return out}
+function bdCount(d,sec){return d.cards.filter(e=>sec?e.sec===sec:(e.sec==='main'||e.sec==='commander')).reduce((s,e)=>s+e.qty,0)}
+
+/* ---------------------------------------------------------------- changes (with undo) */
+function bdSnap(){const d=bdCur();BDV.hist.push(JSON.stringify(d.cards));if(BDV.hist.length>60)BDV.hist.shift();BDV.redo=[]}
+function bdTouch(){const d=bdCur();d.updated=Date.now();bdSave()}
+function bdUndo(){const d=bdCur();const s=BDV.hist.pop();if(!s){toast('Nothing to undo.');return}BDV.redo.push(JSON.stringify(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Undone')}
+function bdRedo(){const d=bdCur();const s=BDV.redo.pop();if(!s)return;BDV.hist.push(JSON.stringify(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Redone')}
+/* add a card (a Scryfall card object). Returns a short message for the toast. */
+function bdAddCard(c,sec,qty,opts){opts=opts||{};const d=bdCur();if(!c)return '';sec=sec||BD.target||'main';qty=qty||1;
+  const fm=HGFmt.get(d.format);
+  if(sec==='commander'&&!fm.cmdr)sec='main';
+  /* the first card of an empty Commander deck that can lead it becomes the commander */
+  if(fm.cmdr&&sec==='main'&&!d.cards.length&&bdCanCmd(c)&&!opts.noAuto)sec='commander';
+  if(sec==='commander'){const cm=d.cards.filter(e=>e.sec==='commander');if(cm.some(e=>norm(e.name)===norm(c.name)))return c.name+' is already your commander';if(cm.length>=2){sec='main'}}
+  const same=d.cards.find(e=>e.sec===sec&&norm(e.name)===norm(c.name));
+  if(fm.single&&(sec==='main'||sec==='commander')&&!isBasicName(c.name)&&!bdAnyNumber(c)){
+    const inDeck=d.cards.find(e=>(e.sec==='main'||e.sec==='commander')&&norm(e.name)===norm(c.name));
+    if(inDeck&&!opts.force)return c.name+' is already in the deck (one copy each in '+d.format+')'}
+  if(!opts.noSnap)bdSnap();
+  if(same&&sec!=='commander'){same.qty+=qty}
+  else d.cards.push({k:bdKey(),name:c.name,id:c.id,qty:sec==='commander'?1:qty,sec,fin:opts.fin||'nonfoil'});
+  /* adding it here takes it off the maybeboard */
+  if(sec!=='maybe'){const mi=d.cards.findIndex(e=>e.sec==='maybe'&&norm(e.name)===norm(c.name));if(mi>=0)d.cards.splice(mi,1)}
+  if(!d.name&&sec==='commander')d.name=c.name.split(' // ')[0].split(',')[0];
+  bdTouch();return (sec==='commander'?'Commander: ':'Added ')+c.name+(sec==='side'?' to the sideboard':sec==='maybe'?' to the maybeboard':'')}
+function bdSet(e,fn){bdSnap();fn(e);bdTouch();bdPaint()}
+function bdRemove(e){const d=bdCur();bdSnap();d.cards=d.cards.filter(x=>x.k!==e.k);bdTouch();bdPaint();toast('Removed '+e.name,false,{label:'Undo',fn:bdUndo})}
+function bdMove(e,sec){const d=bdCur();if(e.sec===sec)return;const fm=HGFmt.get(d.format);
+  if(sec==='commander'){if(!fm.cmdr){toast(d.format+' has no commander.',true);return}if(d.cards.filter(x=>x.sec==='commander').length>=2){toast('You already have two commanders. Move one out first.',true);return}}
+  bdSnap();const into=d.cards.find(x=>x!==e&&x.sec===sec&&norm(x.name)===norm(e.name));
+  if(sec==='commander'){if(e.qty>1){e.qty--;d.cards.push({k:bdKey(),name:e.name,id:e.id,qty:1,sec,fin:e.fin,own:e.own})}else e.sec=sec}
+  else if(into){into.qty+=e.qty;d.cards=d.cards.filter(x=>x!==e)}else e.sec=sec;
+  bdTouch();bdPaint();toast(e.name+' → '+(BD_SECS.find(s=>s[0]===sec)||[0,sec])[1])}
+
+/* ---------------------------------------------------------------- dropped and pasted links */
+/* What a drop or paste can hold, from most to least exact: a Scryfall image or card page, a Gatherer id, an EDHREC page, a card name. */
+function bdParseLinks(str){const out=[];const seen=new Set();const add=o=>{const k=JSON.stringify(o);if(!seen.has(k)){seen.add(k);out.push(o)}};
+  const s=String(str||'');
+  for(const m of s.matchAll(/cards\.scryfall\.io\/[a-z_]+\/(?:front|back)\/[0-9a-f]\/[0-9a-f]\/([0-9a-f-]{36})/gi))add({id:m[1].toLowerCase()});
+  for(const m of s.matchAll(/(?:api\.)?scryfall\.com\/cards?\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi))add({id:m[1].toLowerCase()});
+  for(const m of s.matchAll(/scryfall\.com\/card\/([a-z0-9]{2,6})\/([^\/\s"'?#]+)/gi))add({set:m[1].toLowerCase(),cn:decodeURIComponent(m[2])});
+  for(const m of s.matchAll(/multiverseid=(\d+)/gi))add({mv:m[1]});
+  for(const m of s.matchAll(/edhrec\.com\/(?:cards|commanders)\/([a-z0-9-]+)/gi))add({slug:m[1]});
+  return out}
+function bdDropItems(dt){
+  const uri=dt.getData('text/uri-list')||'',html=dt.getData('text/html')||'',txt=dt.getData('text/plain')||'';
+  /* an image wrapped in a link carries both: the image (exact printing) wins over the page link */
+  let items=bdParseLinks(html);if(!items.some(x=>x.id))items=items.concat(bdParseLinks(uri+'\n'+txt));
+  const ids=items.filter(x=>x.id);if(ids.length)items=ids;
+  if(items.length)return {items};
+  const alt=(html.match(/\balt="([^"]{2,80})"/i)||[])[1];if(alt)return {items:[{name:alt.replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,'&')}]};
+  const t=txt.trim();if(!t||/^https?:/i.test(t))return {items:[]};
+  if(/\n/.test(t))return {list:t};
+  return {items:[{name:t}]}}
+async function bdFetch(it){
+  if(it.id){const hit=SF.peekId(it.id);if(hit)return hit;const j=await SF._get('/cards/'+it.id);return j&&j.object==='card'?SF._remember(j):null}
+  if(it.set){const j=await SF._get('/cards/'+encodeURIComponent(it.set)+'/'+encodeURIComponent(it.cn));return j&&j.object==='card'?SF._remember(j):null}
+  if(it.mv){const j=await SF._get('/cards/multiverse/'+it.mv);return j&&j.object==='card'?SF._remember(j):null}
+  if(it.slug)return SF.named(it.slug.replace(/-/g,' '));
+  if(it.name)return SF.named(it.name);return null}
+async function bdTakeDrop(r,sec){
+  if(r.list){bdImportText(r.list,{merge:true});return}
+  if(!r.items||!r.items.length){toast('Nothing to add there. Drag a card image or card link from Scryfall or EDHREC.',true);return}
+  if(SETTINGS.online===false){toast('Offline mode is on. Turn it off to look cards up.',true);return}
+  const msgs=[];let n=0;bdSnap();
+  for(const it of r.items.slice(0,40)){try{const c=await bdFetch(it);if(c){const m=bdAddCard(c,sec,1,{noSnap:true});if(m)msgs.push(m);n++}}catch(e){toast(e.message,true)}}
+  if(!n){BDV.hist.pop();toast('Could not find that card on Scryfall.',true);return}
+  bdPaint();toast(msgs.length===1?msgs[0]:'Added '+n+' cards');bdFlash()}
+function bdFlash(){const b=$('#bd-body');if(!b)return;b.classList.remove('bd-flash');void b.offsetWidth;b.classList.add('bd-flash')}
+let _bdDnd=false;
+function bdInstallDnd(){if(_bdDnd)return;_bdDnd=true;let depth=0;
+  const on=()=>currentRoute==='build';
+  const ov=()=>{let o=$('#bd-drop');if(!o){o=h('div',{id:'bd-drop','aria-hidden':'true'},h('div',{class:'bd-drop-in'},h('b',{},'Drop to add'),h('span',{id:'bd-drop-to'},'')));document.body.append(o)}return o};
+  const ext=e=>{const t=[...(e.dataTransfer&&e.dataTransfer.types||[])];return !t.includes('application/x-hg-bd')&&(t.includes('text/uri-list')||t.includes('text/html')||t.includes('text/plain'))};
+  addEventListener('dragenter',e=>{if(!on()||!ext(e))return;depth++;const o=ov();$('#bd-drop-to',o).textContent='to your '+((BD_SECS.find(s=>s[0]===BD.target)||[0,'Main deck'])[1]).toLowerCase();o.classList.add('on')});
+  addEventListener('dragover',e=>{if(!on()||!ext(e))return;e.preventDefault();try{e.dataTransfer.dropEffect='copy'}catch(x){}});
+  addEventListener('dragleave',()=>{if(!on())return;depth=Math.max(0,depth-1);if(!depth){const o=$('#bd-drop');if(o)o.classList.remove('on')}});
+  addEventListener('drop',e=>{const o=$('#bd-drop');if(o)o.classList.remove('on');depth=0;if(!on()||!ext(e))return;
+    if(e.target.closest&&e.target.closest('input,textarea'))return;e.preventDefault();const sec=(e.target.closest&&e.target.closest('[data-bd-sec]')||{}).dataset;bdTakeDrop(bdDropItems(e.dataTransfer),sec&&sec.bdSec||BD.target)});
+  /* paste a Scryfall or EDHREC link (or a list) anywhere on the page outside a text box */
+  addEventListener('paste',e=>{if(!on())return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable]'))return;const cd=e.clipboardData;if(!cd)return;e.preventDefault();bdTakeDrop(bdDropItems(cd),BD.target)});
+  addEventListener('keydown',e=>{if(!on())return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,dialog'))return;
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?bdRedo():bdUndo()}
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();bdRedo()}
+    else if(e.key==='/'&&!e.ctrlKey){const i=$('#bd-add');if(i){e.preventDefault();i.focus()}}});
+}
+
+/* ---------------------------------------------------------------- import, open, export */
+async function bdImportText(text,o){o=o||{};const p=parseCardsText(text);if(!p.cards.length){toast('No cards found in that list.',true);return 0}
+  const d=bdCur();bdSnap();let n=0;
+  for(const x of p.cards){const sec=x.section==='commander'?'commander':x.section==='side'?'side':x.section==='maybe'?'maybe':'main';
+    const same=d.cards.find(e=>e.sec===sec&&norm(e.name)===norm(x.name));
+    if(same&&o.merge){if(sec!=='commander')same.qty+=x.qty}else d.cards.push({k:bdKey(),name:x.name,qty:sec==='commander'?1:x.qty,sec,set:x.set,cn:x.cn,fin:x.foil?'foil':'nonfoil'});n+=x.qty}
+  if(p.commander&&!d.cards.some(e=>e.sec==='commander')){const i=d.cards.find(e=>norm(e.name)===norm(p.commander));if(i)i.sec='commander'}
+  bdTouch();bdPaint();toast('Added '+n+' card'+(n===1?'':'s')+' from the list');
+  if(await bdResolve(d))bdPaint();return n}
+function bdFromColl(cd){bdLoad();const ex=BD.decks.find(x=>x.collId===cd.id);if(ex){BD.cur=ex.id;bdSave();return ex}
+  const d={id:uid(),name:cd.name,format:cd.format||'Commander',collId:cd.id,cards:[],created:Date.now(),updated:Date.now()};
+  for(const x of (cd.cards||[])){const sec=x.section==='commander'?'commander':x.section==='side'?'side':'main';d.cards.push({k:bdKey(),name:x.name,qty:x.qty||1,sec,set:x.set,cn:x.cn,fin:x.foil?'foil':'nonfoil'})}
+  if(cd.commander&&!d.cards.some(e=>e.sec==='commander'))d.cards.unshift({k:bdKey(),name:cd.commander,qty:1,sec:'commander'});
+  if(cd.commander2&&!d.cards.some(e=>e.sec==='commander'&&norm(e.name)===norm(cd.commander2))){const i=d.cards.find(e=>e.sec==='main'&&norm(e.name)===norm(cd.commander2));if(i)i.sec='commander';else d.cards.push({k:bdKey(),name:cd.commander2,qty:1,sec:'commander'})}
+  BD.decks.unshift(d);BD.cur=d.id;BDV.hist=[];BDV.redo=[];bdSave();return d}
+/* open a Collection decklist in the builder (used by the Build button on each decklist) */
+function bdOpenColl(cd){bdFromColl(cd);go('build')}
+function bdText(d,withMaybe){const L=e=>{const c=bdCardOf(e);const set=c&&c.set?c.set:e.set,cn=c&&c.collector_number?c.collector_number:e.cn;return e.qty+' '+e.name+(set&&cn?' ('+String(set).toUpperCase()+') '+cn:'')+(e.fin==='foil'?' *F*':e.fin==='etched'?' *E*':'')};
+  const part=(sec,head)=>{const l=d.cards.filter(e=>e.sec===sec).sort((a,b)=>a.name.localeCompare(b.name)).map(L);return l.length?(head?head+'\n':'')+l.join('\n'):''};
+  return [part('commander','Commander'),part('main',d.cards.some(e=>e.sec==='commander')?'Deck':''),part('side','Sideboard'),withMaybe?part('maybe','Maybeboard'):''].filter(Boolean).join('\n\n')}
+function bdOpenDialog(){bdLoad();const coll=loadDecks().decks||[];const lib=(loadDeckLib()||[]).filter(r=>!r.collId&&r.text);
+  const row=(title,sub,btn,fn,extra)=>h('div',{class:'bd-orow'},h('div',{style:'min-width:0'},h('b',{},title),sub?h('div',{class:'hint'},sub):null),h('div',{class:'row',style:'gap:6px;flex-wrap:nowrap'},extra||null,h('button',{class:'btn sm',onclick:fn},btn)));
+  let dl;const close=()=>{try{dl.close()}catch(e){}};
+  const mine=BD.decks.map(d=>row(d.name||'Untitled deck',(bdCount(d)?bdCount(d)+' cards':'Empty')+(d.collId?' · in Collection':'')+' · edited '+ago(d.updated),d.id===BD.cur?'Open (current)':'Open',()=>{BD.cur=d.id;BDV.hist=[];BDV.redo=[];bdSave();close();bdPaint()},
+    h('button',{class:'iconbtn danger',title:'Delete this build','aria-label':'Delete build '+(d.name||'Untitled deck'),onclick:function(){confirmInline(this,'Delete?',()=>{BD.decks=BD.decks.filter(x=>x.id!==d.id);if(BD.cur===d.id)BD.cur=BD.decks[0]?BD.decks[0].id:null;bdSave();close();bdPaint();toast('Deleted the build. The Collection decklist, if any, is kept.')})}},icon('trash'))));
+  const cl=coll.map(cd=>row(cd.name,(cd.commander?cd.commander+' · ':'')+(cd.draft?'Under construction':'Completed')+' · '+(cd.cards||[]).reduce((s,x)=>s+(x.section==='side'?0:x.qty),0)+' cards','Open',()=>{bdFromColl(cd);close();bdPaint();bdResolve(bdCur()).then(ch=>{if(ch)bdPaint()})}));
+  const ll=lib.map(r=>row(r.name||'Untitled',(r.commander||'')+' · Deck Lab library','Open',async()=>{close();bdNewDeck(r.name);bdCur().format=(r.format&&r.format!=='Auto')?r.format:'Commander';await bdImportText(r.text);if(r.commander){const d=bdCur();if(!d.cards.some(e=>e.sec==='commander')){const i=d.cards.find(e=>norm(e.name)===norm(r.commander));if(i){i.sec='commander';bdTouch();bdPaint()}}}}));
+  dl=dialog('Open a deck',h('div',{class:'stack'},
+    h('h4',{class:'bd-oh'},'Your builds ('+BD.decks.length+')'),mine.length?h('div',{class:'bd-olist'},mine):h('div',{class:'hint'},'None yet.'),
+    h('h4',{class:'bd-oh'},'Collection decklists ('+coll.length+')'),cl.length?h('div',{class:'bd-olist'},cl):h('div',{class:'hint'},'No decklists in your Collection yet.'),
+    ll.length?h('h4',{class:'bd-oh'},'Deck Lab library'):null,ll.length?h('div',{class:'bd-olist'},ll):null))}
+function bdImportDialog(){const ta=h('textarea',{rows:'12',placeholder:'1 Sol Ring\n1 Arcane Signet (CMR) 297\n…\n\nPaste from Moxfield, Archidekt, EDHREC, MTGO or Arena. A "Commander", "Sideboard" or "Maybeboard" heading puts cards there.','aria-label':'Decklist to add',style:'width:100%;font:13px/1.5 var(--f-mono,monospace)'});
+  const into=h('select',{'aria-label':'Where the list goes'},h('option',{value:'cur'},'Add to this deck'),h('option',{value:'new'},'Start a new deck with it'));
+  const dl=dialog('Paste a decklist',h('div',{class:'stack'},ta,h('div',{class:'row'},into,h('span',{class:'spacer'}),h('button',{class:'btn primary',onclick:async()=>{const t=ta.value.trim();if(!t){ta.focus();return}if(into.value==='new')bdNewDeck();dl.close();await bdImportText(t,{merge:true})}},'Add the cards'))));setTimeout(()=>ta.focus(),50)}
+function bdCopy(d){const t=bdText(d);const ok=()=>toast('Copied the list ('+bdCount(d)+' cards)');
+  try{navigator.clipboard.writeText(t).then(ok,()=>bdShowText(t))}catch(e){bdShowText(t)}}
+function bdShowText(t){const ta=h('textarea',{rows:'16',readonly:true,style:'width:100%;font:13px/1.5 var(--f-mono,monospace)'});ta.value=t;dialog('Your list',ta);setTimeout(()=>{ta.focus();ta.select()},50)}
+function bdAnalyze(d){const cm=d.cards.filter(e=>e.sec==='commander').map(e=>e.name);if(!bdCount(d)){toast('Add some cards first.',true);return}
+  LAB.text=bdText(d);LAB.commander=cm[0]||'';LAB.commander2=cm[1]||'';LAB.format=d.format||'Auto';LAB.name=d.name||'';LAB.deckId=null;LAB.A=null;go('lab');setTimeout(()=>{try{labAnalyze()}catch(e){}},60)}
+
+/* ---------------------------------------------------------------- save to Collection (and so the Deck Lab library) */
+function bdSaveDialog(){const d=bdCur();const owned=ownedMap();
+  const deckCards=d.cards.filter(e=>e.sec!=='maybe');if(!deckCards.length){toast('Add some cards first.',true);return}
+  const unresolved=deckCards.filter(e=>!bdCardOf(e));
+  const rows=deckCards.map(e=>({e,own:bdOwned(e,owned),have:bdHave(e,owned)}));
+  const notOwned=rows.filter(r=>!r.own);const allOwned=!notOwned.length;
+  /* cards you marked owned that the collection doesn't hold yet (copies short) */
+  const short=rows.filter(r=>r.own&&!isBasicName(r.e.name)&&r.have<r.e.qty).map(r=>({e:r.e,n:r.e.qty-r.have}));
+  const addBox=h('input',{type:'checkbox',checked:short.length>0});
+  const name=h('input',{type:'text',value:d.name||'','aria-label':'Deck name',placeholder:'Deck name'});
+  const totalQ=deckCards.reduce((s,e)=>s+e.qty,0),ownQ=rows.filter(r=>r.own).reduce((s,r)=>s+r.e.qty,0);
+  const ex=d.collId&&(loadDecks().decks||[]).find(x=>x.id===d.collId);
+  let dl;
+  dl=dialog(ex?'Update "'+ex.name+'" in Collection':'Save to Collection',h('div',{class:'stack'},
+    h('label',{class:'f'},'Deck name',name),
+    h('div',{class:'bd-savestat '+(allOwned?'good':'warn')},h('b',{},ownQ+' of '+totalQ+' cards owned'),
+      h('span',{},allOwned?'Every card is owned, so it is saved with your completed decks.':'It goes to Collection › Decks › Under construction until you own every card. '+notOwned.length+' card'+(notOwned.length===1?' is':'s are')+' still missing.')),
+    short.length?h('label',{class:'row',style:'gap:8px;align-items:flex-start;cursor:pointer'},addBox,h('span',{},'Add the cards I marked owned to my collection ('+short.reduce((s,x)=>s+x.n,0)+' card'+(short.reduce((s,x)=>s+x.n,0)===1?'':'s')+' it doesn\'t have yet), in the versions picked here.')):null,
+    unresolved.length?h('div',{class:'hint',style:'color:var(--bad)'},unresolved.length+' card name'+(unresolved.length===1?' was':'s were')+' not found on Scryfall and '+(unresolved.length===1?'is':'are')+' saved by name only.'):null,
+    h('div',{class:'hint'},'It also appears in your Deck Lab library, ready to analyze. Maybeboard cards stay here in the builder.'),
+    h('div',{class:'row'},h('span',{class:'spacer'}),h('button',{class:'btn primary',onclick:async function(){this.disabled=true;try{await bdSaveToColl(d,{name:name.value.trim(),addShort:addBox.checked?short:[],draft:!allOwned});dl.close()}catch(e){toast(e.message||'Could not save.',true);this.disabled=false}}},icon('check'),ex?'Update decklist':'Save decklist'))))}
+async function bdSaveToColl(d,o){
+  const fm=HGFmt.get(d.format);const cardsOut=[];
+  for(const e of d.cards){if(e.sec==='maybe')continue;const c=bdCardOf(e);const x={name:c?c.name:e.name,qty:e.qty,section:e.sec==='commander'?(fm.cmdr?'commander':'main'):e.sec==='side'?'side':'main'};
+    const set=c&&c.set||e.set,cn=c&&c.collector_number||e.cn;if(set&&cn){x.set=set;x.cn=cn}if(e.fin&&e.fin!=='nonfoil')x.foil=true;cardsOut.push(x)}
+  const cms=cardsOut.filter(x=>x.section==='commander').map(x=>x.name);
+  /* first add the owned cards the collection lacks, so the decklist counts them */
+  let added=0;for(const s of (o.addShort||[])){const c=bdCardOf(s.e);if(!c)continue;try{addToColl(c,s.e.fin||'nonfoil',s.n);added+=s.n}catch(e){}}
+  const cc=loadDecks();let rec=d.collId&&cc.decks.find(x=>x.id===d.collId);const isNew=!rec;
+  if(!rec){rec={id:uid(),wins:0,losses:0,notes:''};cc.decks.unshift(rec)}
+  Object.assign(rec,{name:o.name||d.name||cms[0]||'Untitled deck',format:d.format,commander:fm.cmdr?(cms[0]||''):'',commander2:fm.cmdr?(cms[1]||''):'',cards:cmdDedupe(cardsOut),draft:!!o.draft,updated:Date.now(),fromBuilder:1});
+  try{await resolveDeckMeta(rec)}catch(e){}
+  saveColl(cc);d.collId=rec.id;d.name=rec.name;bdTouch();BDV.lastSave=Date.now();bdPaint();
+  toast((isNew?'Saved':'Updated')+' "'+rec.name+'" in Collection › '+(rec.draft?'Under construction':'Completed decks')+(added?' and added '+added+' card'+(added===1?'':'s')+' to your collection':''),false,{label:'Open',fn:()=>{try{COLL.tab='decks'}catch(e){}go('collection')}})}
+
+/* ---------------------------------------------------------------- Scryfall search panel */
+async function bdSearch(q,more){q=String(q||'').trim();if(!q)return;const d=bdCur();
+  if(SETTINGS.online===false){toast('Offline mode is on. Turn it off to search Scryfall.',true);return}
+  let full=q;const ci=bdCI(d);if(BD.onlyCI&&ci.size&&HGFmt.get(d.format).cmdr&&!/\b(id|identity|ci)[:<>=]/i.test(q))full+=' id<='+[...ci].join('');
+  if(HGFmt.get(d.format).key&&!/\b(f|format|legal):/i.test(q))full+=' legal:'+HGFmt.get(d.format).key;
+  BDV.busy=true;if(!more){BDV.page=1;BDV.res={q,cards:[],more:false,total:0}}else BDV.page++;bdPaintResults();
+  try{const r=await SF.search(full,BDV.page);if(!BDV.res||BDV.res.q!==q)return;BDV.res.cards=BDV.res.cards.concat(r.cards);BDV.res.more=r.more;BDV.res.total=r.total}
+  catch(e){toast(e.message||'Search failed.',true)}
+  BDV.busy=false;bdPaintResults()}
+function bdPaintResults(){const box=$('#bd-results');if(!box)return;box.innerHTML='';const R=BDV.res;if(!R){box.hidden=true;return}box.hidden=false;
+  const d=bdCur();const inDeck=new Map();for(const e of d.cards)if(e.sec!=='maybe')inDeck.set(norm(e.name),(inDeck.get(norm(e.name))||0)+e.qty);
+  box.append(h('div',{class:'bd-rhead'},h('b',{},BDV.busy&&!R.cards.length?'Searching Scryfall…':(R.total?R.total.toLocaleString()+' result'+(R.total===1?'':'s')+' for “'+R.q+'”':'No cards match “'+R.q+'”')),
+    h('span',{class:'hint'},'Most played first. Tap a card to add it, or drag it into a section.'),h('span',{class:'spacer'}),h('button',{class:'iconbtn',title:'Close results','aria-label':'Close search results',onclick:()=>{BDV.res=null;bdPaintResults()}},icon('x'))));
+  const g=h('div',{class:'bd-rgrid'});
+  for(const c of R.cards){const n=inDeck.get(norm(c.name))||0;const src=cardImg(c,'normal');
+    const t=h('div',{class:'bd-r'+(n?' in':''),draggable:'true',ondragstart:e=>{e.dataTransfer.setData('application/x-hg-bd','new:'+c.id);e.dataTransfer.effectAllowed='copy'}},
+      h('button',{class:'bd-rimg',type:'button',title:'Add '+c.name,'aria-label':'Add '+c.name+' to your '+((BD_SECS.find(s=>s[0]===BD.target)||[0,'deck'])[1]).toLowerCase(),onclick:()=>{const m=bdAddCard(c);bdPaint();if(m)toast(m,/already/.test(m))}},
+        src?h('img',{src,alt:'',loading:'lazy'}):h('span',{class:'ph'},c.name),n?h('i',{class:'bd-in'},'×'+n):null),
+      h('div',{class:'bd-racts'},h('span',{class:'num'},priceOf(c,'nonfoil')?fmt$(priceOf(c,'nonfoil')):''),h('span',{class:'spacer'}),
+        HGFmt.get(d.format).cmdr&&bdCanCmd(c)?h('button',{class:'bd-mini',title:'Make '+c.name+' your commander',onclick:()=>{const m=bdAddCard(c,'commander');bdPaint();if(m)toast(m)}},'Cmdr'):null,
+        h('button',{class:'bd-mini',title:'Add to the maybeboard',onclick:()=>{const m=bdAddCard(c,'maybe');bdPaint();if(m)toast(m)}},'Maybe'),
+        h('button',{class:'bd-mini',title:'More about this card',onclick:()=>openCard(c)},'Info')));
+    g.append(t)}
+  box.append(g);
+  if(R.more)box.append(h('button',{class:'btn',style:'align-self:center',disabled:BDV.busy,onclick:()=>bdSearch(R.q,true)},BDV.busy?'Loading…':'Show more'))}
+
+/* ---------------------------------------------------------------- hover preview (computers) */
+const bdFine=()=>{try{return matchMedia('(hover:hover) and (pointer:fine)').matches}catch(e){return false}};
+function bdHover(el,getCard){if(!bdFine())return;
+  el.addEventListener('mouseenter',ev=>{const c=getCard();const src=c&&cardImg(c,'normal');if(!src)return;let p=$('#bd-prev');if(!p){p=h('div',{id:'bd-prev','aria-hidden':'true'},h('img',{alt:''}));document.body.append(p)}
+    $('img',p).src=src;p.classList.add('on');bdHoverMove(ev)});
+  el.addEventListener('mousemove',bdHoverMove);el.addEventListener('mouseleave',()=>{const p=$('#bd-prev');if(p)p.classList.remove('on')})}
+function bdHoverMove(ev){const p=$('#bd-prev');if(!p)return;const w=260,hh=362;let x=ev.clientX+24,y=ev.clientY-hh/2;if(x+w>innerWidth-8)x=ev.clientX-w-24;y=Math.max(8,Math.min(innerHeight-hh-8,y));p.style.transform='translate('+x+'px,'+y+'px)'}
+function bdHideHover(){const p=$('#bd-prev');if(p)p.classList.remove('on')}
+
+/* ---------------------------------------------------------------- the card menu */
+function bdMenu(btn,e){bdHideHover();document.querySelectorAll('.bd-menu').forEach(m=>m.remove());const d=bdCur();const fm=HGFmt.get(d.format);const c=bdCardOf(e);
+  const it=(label,fn,cls)=>h('button',{role:'menuitem',class:cls||'',type:'button',onclick:()=>{m.remove();fn()}},label);
+  const m=h('div',{class:'bd-menu',role:'menu'},
+    it('Choose version…',()=>bdPickVer(e)),
+    c?it('Card details',()=>openCard(c)):null,
+    ...BD_SECS.filter(([s])=>s!==e.sec&&(s!=='commander'||fm.cmdr)).map(([s,l])=>it(s==='commander'?'Make commander':'Move to '+l.toLowerCase(),()=>bdMove(e,s))),
+    it(e.fin==='foil'?'Make it nonfoil':'Make it foil',()=>bdSet(e,x=>{x.fin=x.fin==='foil'?'nonfoil':'foil'})),
+    e.own!=null?it('Owned: go by my collection again',()=>bdSet(e,x=>{delete x.own})):null,
+    it('Remove',()=>bdRemove(e),'bad'));
+  document.body.append(m);const r=btn.getBoundingClientRect();const mw=220;let x=Math.min(innerWidth-mw-8,Math.max(8,r.right-mw)),y=r.bottom+6;
+  m.style.left=x+'px';m.style.top=y+'px';requestAnimationFrame(()=>{const mr=m.getBoundingClientRect();if(mr.bottom>innerHeight-8)m.style.top=Math.max(8,r.top-mr.height-6)+'px';const f=m.querySelector('button');if(f)f.focus()});
+  const off=ev=>{if(!m.contains(ev.target)&&ev.target!==btn){m.remove();removeEventListener('pointerdown',off,true);removeEventListener('keydown',esc,true)}};
+  const esc=ev=>{if(ev.key==='Escape'){m.remove();btn.focus();removeEventListener('pointerdown',off,true);removeEventListener('keydown',esc,true)}};
+  setTimeout(()=>{addEventListener('pointerdown',off,true);addEventListener('keydown',esc,true)},0)}
+function bdPickVer(e){bdHideHover();HGPrint.pick({name:e.name,id:e.id,finish:e.fin||'nonfoil',confirm:'Use this version',title:'Choose the version of '+e.name,
+  onDone:(card,fin)=>{bdSet(e,x=>{x.id=card.id;x.fin=fin||'nonfoil';delete x.set;delete x.cn;delete x.bad});toast(e.name+': '+String(card.set||'').toUpperCase()+' #'+card.collector_number+(fin&&fin!=='nonfoil'?' ('+fin+')':''))}})}
+
+/* ---------------------------------------------------------------- painting */
+function bdView(){bdLoad();bdInstallDnd();const root=h('div',{id:'bd-root',class:'bd-page'});setTimeout(()=>{bdPaint();bdResolve(bdCur()).then(ch=>{if(ch)bdPaint()})},0);return root}
+function bdPaint(){const root=$('#bd-root');if(!root)return;bdHideHover();const d=bdCur();const fm=HGFmt.get(d.format);const owned=ownedMap();
+  const keepFocus=document.activeElement&&document.activeElement.id;const scrollY=window.scrollY;
+  root.innerHTML='';
+  for(const e of d.cards){e.__c=bdCardOf(e);e.__own=bdOwned(e,owned)}
+  const ci=bdCI(d);
+  /* ---- head ---- */
+  const nameIn=h('input',{type:'text',class:'bd-name',value:d.name||'',placeholder:'Untitled deck','aria-label':'Deck name',onchange:ev=>{d.name=ev.target.value.trim();bdTouch()}});
+  const fmtSel=h('select',{'aria-label':'Format',onchange:ev=>{d.format=ev.target.value;if(!HGFmt.isCmdr(d.format))d.cards.forEach(x=>{if(x.sec==='commander')x.sec='main'});bdTouch();bdPaint()}},...FORMATS.map(f=>h('option',{value:f,selected:f===d.format},f)));
+  const cms=d.cards.filter(e=>e.sec==='commander');
+  const art=cms[0]&&cms[0].__c&&cardImg(cms[0].__c,'art');
+  root.append(h('div',{class:'bd-hero'+(art?' art':''),style:art?'--bd-art:url("'+String(art).replace(/"/g,'%22')+'")':''},
+    h('div',{class:'bd-hero-l'},h('div',{class:'crumb'},'Deck Builder'),nameIn,
+      h('div',{class:'bd-sub'},fmtSel,cms.length?h('span',{class:'bd-cmds'},cms.map(e=>h('button',{class:'bd-cmdchip',type:'button',onclick:()=>e.__c&&openCard(e.__c)},e.name.split(' // ')[0]))):h('span',{class:'hint'},fm.cmdr?'Add a legendary creature first and it becomes your commander.':''),
+        ci.size?h('span',{class:'bd-ci'},[...ci].sort((a,b)=>'WUBRG'.indexOf(a)-'WUBRG'.indexOf(b)).map(k=>h('span',{class:'pip '+k},k))):null)),
+    h('div',{class:'bd-hero-r'},
+      h('button',{class:'btn',onclick:bdOpenDialog},icon('layers'),'Open'),
+      h('button',{class:'btn',onclick:()=>{bdNewDeck();bdPaint();setTimeout(()=>{const i=$('#bd-add');if(i)i.focus()},30)}},icon('plus'),'New'),
+      h('button',{class:'btn',onclick:bdImportDialog},icon('note'),'Paste list'),
+      h('button',{class:'btn',onclick:()=>bdCopy(d)},icon('copy'),'Copy list'),
+      h('button',{class:'btn',onclick:()=>bdAnalyze(d)},icon('lab'),'Analyze'),
+      h('button',{class:'btn primary',onclick:bdSaveDialog},icon('check'),d.collId?'Update Collection':'Save to Collection'))));
+  /* ---- add bar ---- */
+  const dlist=h('datalist',{id:'bd-names'});
+  const addIn=h('input',{id:'bd-add',type:'search',list:'bd-names',autocomplete:'off',placeholder:'Card name, or a Scryfall search like  t:dragon cmc<=4','aria-label':'Add a card or search Scryfall',value:BDV.q,
+    oninput:ev=>{BDV.q=ev.target.value;bdSuggest(ev.target.value,dlist)},
+    onkeydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();bdAddTyped(addIn.value)}}});
+  const target=h('select',{'aria-label':'Add cards to',onchange:ev=>{BD.target=ev.target.value;bdSave()}},...BD_SECS.filter(([s])=>s!=='commander'||fm.cmdr).map(([s,l])=>h('option',{value:s,selected:s===BD.target},l)));
+  root.append(h('div',{class:'bd-addbar card'},h('div',{class:'body'},
+    h('div',{class:'bd-addrow'},h('div',{class:'bd-addin'},icon('search'),addIn,dlist),
+      h('button',{class:'btn primary',onclick:()=>bdAddTyped(addIn.value)},'Add'),
+      h('button',{class:'btn',onclick:()=>bdSearch(addIn.value)},'Search Scryfall'),
+      h('label',{class:'bd-to'},h('span',{},'to'),target)),
+    h('div',{class:'bd-addhint'},
+      fm.cmdr?h('label',{class:'row',style:'gap:6px;cursor:pointer'},h('input',{type:'checkbox',checked:!!BD.onlyCI,onchange:ev=>{BD.onlyCI=ev.target.checked;bdSave()}}),h('span',{},'Search only my commander\'s colors')):null,
+      h('span',{class:'hint bd-dndhint'},icon('down'),'Drag a card image from Scryfall or EDHREC onto this page, or paste a card link.')))));
+  const res=h('div',{id:'bd-results',class:'bd-results card',hidden:true});root.append(res);
+  /* ---- stats ---- */
+  root.append(bdStats(d,fm,owned));
+  /* ---- view controls ---- */
+  const grpSel=h('select',{'aria-label':'Group cards by',onchange:ev=>{BD.group=ev.target.value;bdSave();bdPaint()}},...[['type','Group: Card type'],['mv','Group: Mana value'],['color','Group: Color'],['role','Group: Role'],['own','Group: Owned'],['none','No groups']].map(([v,l])=>h('option',{value:v,selected:v===BD.group},l)));
+  const sortSel=h('select',{'aria-label':'Sort cards by',onchange:ev=>{BD.sort=ev.target.value;bdSave();bdPaint()}},...[['mv','Sort: Mana value'],['name','Sort: Name'],['price','Sort: Price'],['type','Sort: Type']].map(([v,l])=>h('option',{value:v,selected:v===BD.sort},l)));
+  const ownSel=h('select',{'aria-label':'Show',onchange:ev=>{BDV.ownF=ev.target.value;bdPaint()}},...[['all','Show: All cards'],['have','Show: Owned'],['need','Show: Not owned']].map(([v,l])=>h('option',{value:v,selected:v===BDV.ownF},l)));
+  const sizeSel=BD.view==='grid'||BD.view==='stacks'?seg([['s','S'],['m','M'],['l','L']],BD.size||'m',v=>{BD.size=v;bdSave();bdPaint()}):null;
+  if(sizeSel)sizeSel.setAttribute('aria-label','Card size');
+  root.append(h('div',{class:'bd-tools'},seg([['list','List'],['grid','Grid'],['stacks','Stacks'],['text','Text']],BD.view,v=>{BD.view=v;bdSave();bdPaint()}),
+    BD.view!=='text'?grpSel:null,BD.view!=='text'?sortSel:null,BD.view!=='text'?ownSel:null,sizeSel,h('span',{class:'spacer'}),
+    h('button',{class:'iconbtn',title:'Undo (Ctrl+Z)','aria-label':'Undo',disabled:!BDV.hist.length,onclick:bdUndo},icon('undo')),
+    h('button',{class:'btn sm',title:'Mark every card as owned or not by what your collection holds',onclick:()=>{bdSnap();d.cards.forEach(x=>{delete x.own});bdTouch();bdPaint();toast('Owned now follows your collection.')}},'Owned from my collection')));
+  /* ---- body ---- */
+  const body=h('div',{id:'bd-body',class:'bd-body bd-v-'+BD.view+' bd-sz-'+(BD.size||'m')});root.append(body);
+  if(!d.cards.length){body.append(h('div',{class:'bd-empty','data-bd-sec':'main'},h('div',{class:'bd-empty-art','aria-hidden':'true'},h('i'),h('i'),h('i')),
+    h('h3',{},'Start with '+(fm.cmdr?'your commander':'a card')),
+    h('p',{},'Type a card name above and press Enter, search Scryfall, drag card images in from Scryfall or EDHREC, or paste a whole list.'),
+    h('div',{class:'row',style:'justify-content:center'},h('button',{class:'btn',onclick:bdImportDialog},icon('note'),'Paste a list'),h('button',{class:'btn',onclick:bdOpenDialog},icon('layers'),'Open a Collection deck'))))}
+  else if(BD.view==='text'){const ta=h('textarea',{class:'bd-text',readonly:true,rows:String(Math.min(40,d.cards.length+8)),'aria-label':'Decklist as text'});ta.value=bdText(d,true);body.append(ta,h('div',{class:'row'},h('button',{class:'btn',onclick:()=>bdCopy(d)},icon('copy'),'Copy list'),h('span',{class:'hint'},'Edit the deck by pasting a list (Paste list), or switch back to List.')))}
+  else{for(const [sec,label] of BD_SECS){if(sec==='commander'&&!fm.cmdr)continue;
+      let es=d.cards.filter(e=>e.sec===sec);const all=es.length;
+      if(BDV.ownF==='have')es=es.filter(e=>e.__own);else if(BDV.ownF==='need')es=es.filter(e=>!e.__own);
+      if(!all&&sec!=='main'&&sec!=='commander')continue;
+      body.append(bdSection(d,sec,label,es,all,ci,fm))}}
+  bdPaintResults();
+  if(keepFocus==='bd-add'){const i=$('#bd-add');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}
+  if(Math.abs(window.scrollY-scrollY)>2)window.scrollTo(0,scrollY)}
+let _bdSugT=0;
+function bdSuggest(v,dl){clearTimeout(_bdSugT);v=String(v||'').trim();if(v.length<2||/[:<>=]/.test(v)||SETTINGS.online===false)return;
+  _bdSugT=setTimeout(async()=>{try{const l=await SF.autocomplete(v);dl.innerHTML='';(l||[]).slice(0,12).forEach(n=>dl.append(h('option',{value:n})))}catch(e){}},200)}
+async function bdAddTyped(v){v=String(v||'').trim();if(!v)return;
+  /* a pasted link or a list typed into the box works too */
+  const links=bdParseLinks(v);if(links.length){BDV.q='';await bdTakeDrop({items:links},BD.target);return}
+  if(/[:<>=]/.test(v)||/^(t|c|o|id|cmc|mv|pow|tou|r|s|is|f)\b/i.test(v)&&/\s/.test(v)){bdSearch(v);return}
+  if(SETTINGS.online===false&&!SF.peek(v)){toast('Offline mode is on. Turn it off to look cards up.',true);return}
+  try{const c=await SF.named(v);if(!c){toast('No card called “'+v+'”. Searching Scryfall instead.');bdSearch(v);return}
+    const m=bdAddCard(c);BDV.q='';bdPaint();if(m)toast(m,/already/.test(m));const i=$('#bd-add');if(i){i.value='';i.focus()}bdFlash()}
+  catch(e){toast(e.message||'Could not look that card up.',true)}}
+
+function bdStats(d,fm,owned){
+  const deck=d.cards.filter(e=>e.sec==='main'||e.sec==='commander');const n=deck.reduce((s,e)=>s+e.qty,0);
+  const lands=deck.filter(e=>e.__c&&bdIsLand(e.__c)).reduce((s,e)=>s+e.qty,0);
+  const spells=deck.filter(e=>e.__c&&!bdIsLand(e.__c));const sq=spells.reduce((s,e)=>s+e.qty,0);
+  const avg=sq?spells.reduce((s,e)=>s+bdMV(e.__c)*e.qty,0)/sq:0;
+  const all=d.cards.filter(e=>e.sec!=='maybe');
+  const val=all.reduce((s,e)=>s+bdPrice(e,e.__c)*e.qty,0);
+  const need=all.filter(e=>!e.__own);const buy=need.reduce((s,e)=>s+bdPrice(e,e.__c)*e.qty,0);
+  const ownQ=all.filter(e=>e.__own).reduce((s,e)=>s+e.qty,0),allQ=all.reduce((s,e)=>s+e.qty,0);
+  const curve=[0,0,0,0,0,0,0,0];for(const e of spells)curve[Math.min(7,Math.round(bdMV(e.__c)))]+=e.qty;const cmax=Math.max(1,...curve);
+  const target=fm.size||(fm.key?60:0);
+  const issues=d.cards.filter(e=>e.sec!=='maybe'&&bdIssues(e,e.__c,d,bdCI(d)).length).length;
+  const sizeCls=!target?'':n===target?'good':n>target?'bad':'';
+  return h('div',{class:'bd-stats'},
+    h('div',{class:'bd-stat '+sizeCls},h('span',{class:'l'},'Cards'),h('b',{class:'num'},String(n)+(target?' / '+target:'')),h('span',{class:'s'},target?(n===target?'Ready':n<target?(target-n)+' to go':(n-target)+' too many'):'in the deck')),
+    h('div',{class:'bd-stat'},h('span',{class:'l'},'Lands'),h('b',{class:'num'},String(lands)),h('span',{class:'s'},sq?'avg mana value '+avg.toFixed(2):'no spells yet')),
+    h('div',{class:'bd-stat bd-curve',title:'Mana curve of your spells'},h('span',{class:'l'},'Curve'),h('div',{class:'bd-bars'},curve.map((v,i)=>h('i',{style:'height:'+Math.round(v/cmax*100)+'%',title:(i===7?'7+':i)+': '+v},h('em',{},i===7?'7+':String(i)))))),
+    h('div',{class:'bd-stat '+(ownQ===allQ&&allQ?'good':'')},h('span',{class:'l'},'Owned'),h('b',{class:'num'},ownQ+' / '+allQ),h('span',{class:'s'},allQ&&ownQ===allQ?'Complete':need.length?'about '+fmt$(buy)+' to finish':'—')),
+    h('div',{class:'bd-stat'},h('span',{class:'l'},'Value'),h('b',{class:'num'},fmt$(val)),h('span',{class:'s'},'versions picked here')),
+    issues?h('div',{class:'bd-stat bad'},h('span',{class:'l'},'Check'),h('b',{class:'num'},String(issues)),h('span',{class:'s'},'card'+(issues===1?'':'s')+' flagged in red')):null)}
+
+function bdSection(d,sec,label,es,allN,ci,fm){
+  const total=es.reduce((s,e)=>s+e.qty,0);const sum=es.reduce((s,e)=>s+bdPrice(e,e.__c)*e.qty,0);
+  const head=h('div',{class:'bd-sech'},h('h3',{},label),h('span',{class:'chip'},String(total)),sum?h('span',{class:'hint num'},fmt$(sum)):null,
+    allN!==es.length?h('span',{class:'hint'},'('+(allN-es.length)+' hidden by the filter)'):null);
+  const sect=h('section',{class:'bd-sec bd-sec-'+sec,'data-bd-sec':sec,'aria-label':label});sect.append(head);
+  /* drag a card (from the deck or the search results) onto a section to move or add it there */
+  sect.addEventListener('dragover',ev=>{const t=[...ev.dataTransfer.types];if(t.includes('application/x-hg-bd')){ev.preventDefault();sect.classList.add('over')}});
+  sect.addEventListener('dragleave',ev=>{if(!sect.contains(ev.relatedTarget))sect.classList.remove('over')});
+  sect.addEventListener('drop',ev=>{sect.classList.remove('over');const v=ev.dataTransfer.getData('application/x-hg-bd');if(!v)return;ev.preventDefault();ev.stopPropagation();
+    if(v.startsWith('new:')){const c=SF.peekId(v.slice(4));if(c){const m=bdAddCard(c,sec);bdPaint();if(m)toast(m,/already/.test(m))}return}
+    const e=d.cards.find(x=>x.k===v);if(e)bdMove(e,sec)});
+  if(!es.length){sect.append(h('div',{class:'bd-secempty'},sec==='commander'?'Drop or add your commander here.':'Nothing here yet.'));return sect}
+  const by=sec==='commander'?'none':BD.group;
+  const groups=new Map();for(const e of es){const g=bdGroupOf(e,e.__c,by);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(e)}
+  const keys=[...groups.keys()].sort((a,b)=>bdGroupRank(a,by)-bdGroupRank(b,by)||String(a).localeCompare(String(b)));
+  const wrap=h('div',{class:'bd-groups'});
+  for(const g of keys){const list=groups.get(g).sort(bdSorter(BD.sort));const q=list.reduce((s,e)=>s+e.qty,0);
+    const gEl=h('div',{class:'bd-grp'},by!=='none'?h('div',{class:'bd-grph'},h('b',{},bdGroupLabel(g,by)),h('span',{class:'num'},String(q))):null);
+    if(BD.view==='list'){const tb=h('div',{class:'bd-list',role:'list'});for(const e of list)tb.append(bdRow(d,e,ci));gEl.append(tb)}
+    else if(BD.view==='grid'){const gr=h('div',{class:'bd-grid'});for(const e of list)gr.append(bdTile(d,e,ci,false));gEl.append(gr)}
+    else{const st=h('div',{class:'bd-stack'});for(const e of list)st.append(bdTile(d,e,ci,true));gEl.append(st)}
+    wrap.append(gEl)}
+  sect.append(wrap);return sect}
+
+function bdOwnBtn(e){const lbl=e.__own?'Owned':'Not owned';
+  return h('button',{type:'button',class:'bd-own'+(e.__own?' on':'')+(e.own!=null?' manual':''),role:'checkbox','aria-checked':String(!!e.__own),title:e.__own?'Owned'+(e.own==null?' (from your collection)':' (you marked it)')+'. Tap to mark not owned.':'Not owned'+(e.own==null?'':' (you marked it)')+'. Tap to mark owned.','aria-label':lbl+': '+e.name,
+    onclick:ev=>{ev.stopPropagation();bdSet(e,x=>{x.own=!x.__own})}},icon('check'))}
+function bdQty(d,e){const can=e.sec!=='commander';
+  return h('div',{class:'bd-qty'},can?h('button',{type:'button',class:'bd-q','aria-label':'One less '+e.name,onclick:ev=>{ev.stopPropagation();if(e.qty<=1)bdRemove(e);else bdSet(e,x=>{x.qty--})}},'−'):null,
+    h('span',{class:'num'},String(e.qty)),can?h('button',{type:'button',class:'bd-q','aria-label':'One more '+e.name,onclick:ev=>{ev.stopPropagation();bdSet(e,x=>{x.qty++})}},'+'):null)}
+function bdRow(d,e,ci){const c=e.__c;const iss=bdIssues(e,c,d,ci);const p=bdPrice(e,c);
+  const set=c&&c.set?String(c.set).toUpperCase()+' '+c.collector_number:(e.set?String(e.set).toUpperCase()+' '+(e.cn||''):'—');
+  const r=h('div',{class:'bd-row'+(iss.length?' bad':'')+(e.__own?' own':''),role:'listitem',draggable:'true',
+    ondragstart:ev=>{bdHideHover();ev.dataTransfer.setData('application/x-hg-bd',e.k);ev.dataTransfer.effectAllowed='move'}},
+    bdQty(d,e),bdOwnBtn(e),
+    h('button',{type:'button',class:'bd-nm',onclick:()=>c?openCard(c):bdPickVer(e)},h('span',{class:'t'},e.name),e.fin&&e.fin!=='nonfoil'?h('span',{class:'bd-foil',title:e.fin==='etched'?'Etched foil':'Foil'},e.fin==='etched'?'E':'F'):null,
+      iss.length?h('span',{class:'bd-warn',title:iss.join('. ')},'!'):null),
+    h('span',{class:'bd-cost'},c?costHTML(c.mana_cost||(c.card_faces&&c.card_faces[0]&&c.card_faces[0].mana_cost)||''):''),
+    h('button',{type:'button',class:'bd-set',title:'Choose the version',onclick:()=>bdPickVer(e)},set),
+    h('span',{class:'bd-price num'},p?fmt$(p*e.qty):''),
+    h('button',{type:'button',class:'iconbtn bd-more',title:'More','aria-label':'More for '+e.name,'aria-haspopup':'menu',onclick:function(){bdMenu(this,e)}},h('span',{'aria-hidden':'true'},'⋯')));
+  if(iss.length)r.title=iss.join('. ');
+  bdHover(r,()=>e.__c);return r}
+function bdTile(d,e,ci,stack){const c=e.__c;const iss=bdIssues(e,c,d,ci);const src=c&&cardImg(c,BD.size==='s'?'small':'normal');
+  const t=h('div',{class:'bd-tile'+(iss.length?' bad':'')+(e.__own?' own':' need'),draggable:'true',title:e.name+(iss.length?' · '+iss.join('. '):''),
+    ondragstart:ev=>{bdHideHover();ev.dataTransfer.setData('application/x-hg-bd',e.k);ev.dataTransfer.effectAllowed='move'}},
+    h('button',{type:'button',class:'bd-timg','aria-label':e.name+(e.qty>1?', '+e.qty+' copies':''),onclick:()=>c?openCard(c):bdPickVer(e)},
+      src?h('img',{src,alt:'',loading:'lazy',draggable:'false'}):h('span',{class:'ph'},e.name),
+      e.qty>1?h('i',{class:'bd-tq num'},'×'+e.qty):null,iss.length?h('i',{class:'bd-tw',title:iss.join('. ')},'!'):null,
+      e.fin&&e.fin!=='nonfoil'?h('i',{class:'bd-tf'},e.fin==='etched'?'Etched':'Foil'):null),
+    h('div',{class:'bd-tbar'},bdOwnBtn(e),bdQty(d,e),h('span',{class:'spacer'}),h('button',{type:'button',class:'iconbtn bd-more',title:'More','aria-label':'More for '+e.name,'aria-haspopup':'menu',onclick:function(){bdMenu(this,e)}},h('span',{'aria-hidden':'true'},'⋯'))));
+  if(stack)bdHover(t,()=>e.__c);return t}
+
+MODULES.build={render:bdView,leave(){bdHideHover();document.querySelectorAll('.bd-menu').forEach(m=>m.remove())}};
+
+(function(){const st=document.createElement('style');st.id='hg-builder22';st.textContent=`
+.bd-page{display:flex;flex-direction:column;gap:14px;min-width:0}
+.bd-page select{width:auto;max-width:100%}.bd-results[hidden]{display:none!important}
+.bd-tools select{min-height:38px}
+.bd-hero{position:relative;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:18px;border:1px solid var(--line2);border-radius:16px;background:var(--panel);overflow:hidden;isolation:isolate}
+.bd-hero.art::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--panel) 30%,color-mix(in srgb,var(--panel) 70%,transparent)),var(--bd-art) right 30%/60% auto no-repeat;opacity:.95}
+.bd-hero-l{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 320px}
+.bd-name{font:700 clamp(22px,3.4vw,32px)/1.15 var(--f-display);background:transparent;border:1px solid transparent;border-radius:10px;padding:4px 8px;margin-left:-8px;color:var(--fg);width:100%;max-width:640px}
+.bd-name:hover{border-color:var(--line2)}.bd-name:focus{border-color:var(--gold);background:var(--bg)}
+.bd-sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bd-cmds{display:flex;gap:6px;flex-wrap:wrap}
+.bd-cmdchip{border:1px solid var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);border-radius:999px;padding:4px 10px;font:600 13px var(--f-display);cursor:pointer}
+.bd-ci{display:flex;gap:3px}
+.bd-hero-r{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bd-addbar .body{display:flex;flex-direction:column;gap:8px}
+.bd-addrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bd-addin{position:relative;flex:1 1 300px;min-width:0;display:flex;align-items:center}
+.bd-addin svg{position:absolute;left:12px;width:18px;height:18px;stroke:var(--fg3);fill:none;stroke-width:1.8;pointer-events:none}
+.bd-addin input{width:100%;padding-left:38px;min-height:44px;font-size:15px}
+.bd-to{display:flex;gap:6px;align-items:center;color:var(--fg2)}
+.bd-addhint{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bd-dndhint{display:inline-flex;gap:6px;align-items:center}.bd-dndhint svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.bd-results .body,.bd-results{padding:14px;display:flex;flex-direction:column;gap:10px}
+.bd-rhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bd-rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:620px;overflow:auto;padding:2px}
+.bd-r{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bd-rimg{position:relative;padding:0;border:0;background:none;cursor:pointer;border-radius:4.75%/3.5%;overflow:hidden;aspect-ratio:488/680;display:block}
+.bd-rimg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .15s}
+.bd-rimg:hover img,.bd-rimg:focus-visible img{transform:scale(1.03)}
+.bd-r.in .bd-rimg{outline:2px solid var(--good);outline-offset:1px}
+.bd-in{position:absolute;right:6px;top:6px;background:var(--good);color:#000;font:700 12px var(--f-display);padding:2px 6px;border-radius:999px;font-style:normal}
+.bd-racts{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--fg2)}
+.bd-mini{font:600 11px var(--f-display);border:1px solid var(--line2);background:var(--panel2);color:var(--fg2);border-radius:7px;padding:3px 6px;cursor:pointer}
+.bd-mini:hover{color:var(--fg);border-color:var(--gold)}
+.bd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.bd-stat{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bd-stat .l{font-size:12px;color:var(--fg3)}.bd-stat b{font:700 20px var(--f-display)}.bd-stat .s{font-size:12px;color:var(--fg2)}
+.bd-stat.good{border-color:color-mix(in srgb,var(--good) 55%,transparent)}.bd-stat.good b{color:var(--good)}
+.bd-stat.bad{border-color:color-mix(in srgb,var(--bad) 55%,transparent)}.bd-stat.bad b{color:var(--bad)}
+.bd-bars{display:flex;align-items:flex-end;gap:3px;height:40px;margin-top:2px}
+.bd-bars i{flex:1;background:var(--cyan,var(--gold));border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bd-bars em{position:absolute;bottom:-14px;left:0;right:0;text-align:center;font:600 9px var(--f-display);color:var(--fg2);background:var(--panel);font-style:normal}
+.bd-curve{padding-bottom:18px}
+.bd-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bd-body{display:flex;flex-direction:column;gap:18px;min-width:0;border-radius:14px}
+.bd-flash{animation:bdFlash .7s ease}@keyframes bdFlash{0%{box-shadow:0 0 0 2px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
+.bd-sec{border:1px solid var(--line);border-radius:14px;padding:12px;background:color-mix(in srgb,var(--panel) 55%,transparent);min-width:0;transition:border-color .15s,background .15s}
+.bd-sec.over{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--panel))}
+.bd-sec-commander{border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.bd-sech{display:flex;gap:8px;align-items:center;margin-bottom:8px}.bd-sech h3{margin:0;font-size:17px}
+.bd-secempty{color:var(--fg3);font-size:14px;padding:14px;border:1px dashed var(--line2);border-radius:10px;text-align:center}
+.bd-groups{display:grid;gap:14px 18px;min-width:0}
+.bd-v-list .bd-groups{grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));align-items:start}
+.bd-grph{display:flex;justify-content:space-between;gap:8px;padding:2px 4px 6px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:13px;color:var(--fg2)}
+.bd-grph b{color:var(--fg);font:600 14px var(--f-display)}
+.bd-list{display:flex;flex-direction:column}
+.bd-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto auto;gap:6px;align-items:center;padding:3px 4px;border-radius:8px;min-height:34px}
+.bd-row:hover{background:var(--panel2)}
+.bd-row.bad .bd-nm .t{color:var(--bad)}
+.bd-nm{display:flex;gap:6px;align-items:center;min-width:0;background:none;border:0;padding:4px 2px;color:var(--fg);cursor:pointer;text-align:left;font:500 14px var(--f-body,inherit)}
+.bd-nm .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-foil{font:700 10px var(--f-display);color:#000;background:linear-gradient(90deg,#ffd36b,#9ef,#d9a6ff);border-radius:4px;padding:1px 4px}
+.bd-warn{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--bad);color:#fff;font:700 11px var(--f-display);flex:none}
+.bd-cost .pips{display:inline-flex;gap:1px}.bd-cost{white-space:nowrap}
+.bd-set{font:600 11px var(--f-mono,monospace);color:var(--fg3);background:none;border:1px solid transparent;border-radius:6px;padding:3px 5px;cursor:pointer;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
+.bd-set:hover{border-color:var(--line2);color:var(--fg)}
+.bd-price{font-size:12px;color:var(--fg2);min-width:52px;text-align:right}
+.bd-more{width:30px;height:30px;font-size:18px;line-height:1}
+.bd-qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.bd-qty .num{min-width:22px;text-align:center;font:600 13px var(--f-display)}
+.bd-q{width:24px;height:26px;border:0;background:none;color:var(--fg2);cursor:pointer;font-size:15px;line-height:1}.bd-q:hover{background:var(--panel2);color:var(--fg)}
+.bd-own{width:26px;height:26px;border-radius:7px;border:1.5px solid var(--line2);background:var(--bg);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.bd-own svg{width:15px;height:15px;stroke:transparent;fill:none;stroke-width:3}
+.bd-own.on{background:var(--good);border-color:var(--good)}.bd-own.on svg{stroke:#000}
+.bd-own.manual{box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 55%,transparent)}
+.bd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--bd-w),1fr));gap:12px}
+.bd-sz-s{--bd-w:112px}.bd-sz-m{--bd-w:156px}.bd-sz-l{--bd-w:220px}
+.bd-v-stacks .bd-groups{grid-template-columns:repeat(auto-fill,minmax(var(--bd-w),1fr));align-items:start}
+.bd-tile{display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}
+.bd-timg{position:relative;display:block;width:100%;padding:0;border:0;background:var(--panel2);border-radius:4.75%/3.5%;overflow:hidden;aspect-ratio:488/680;cursor:pointer}
+.bd-timg img{width:100%;height:100%;object-fit:cover;display:block}
+.bd-timg .ph{display:grid;place-items:center;height:100%;padding:8px;font:600 13px var(--f-display);color:var(--fg2);text-align:center}
+.bd-tile.need .bd-timg img{filter:saturate(.55) brightness(.82)}
+.bd-tile.bad .bd-timg{outline:2px solid var(--bad);outline-offset:1px}
+.bd-tq{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.78);color:#fff;font:700 13px var(--f-display);padding:2px 7px;border-radius:999px;font-style:normal}
+.bd-tw{position:absolute;right:6px;top:6px;background:var(--bad);color:#fff;font:700 12px var(--f-display);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal}
+.bd-tf{position:absolute;right:6px;bottom:6px;font:700 10px var(--f-display);color:#000;background:linear-gradient(90deg,#ffd36b,#9ef,#d9a6ff);border-radius:4px;padding:2px 5px;font-style:normal}
+.bd-tbar{display:flex;gap:4px;align-items:center}
+.bd-stack{display:flex;flex-direction:column}
+.bd-stack .bd-tile{margin-bottom:-118%;transition:transform .12s}
+.bd-stack .bd-tile:last-child{margin-bottom:0}
+.bd-stack .bd-tile .bd-tbar{position:absolute;left:4px;right:4px;bottom:4px;opacity:0;transition:opacity .12s;background:color-mix(in srgb,var(--panel) 92%,transparent);border-radius:8px;padding:2px}
+.bd-stack .bd-tile:hover,.bd-stack .bd-tile:focus-within{z-index:2;transform:translateY(-4px)}
+.bd-stack .bd-tile:hover .bd-tbar,.bd-stack .bd-tile:focus-within .bd-tbar{opacity:1}
+.bd-stack .bd-tile:last-child .bd-tbar{position:static;opacity:1;background:none}
+.bd-text{width:100%;font:13px/1.55 var(--f-mono,monospace);min-height:240px}
+.bd-empty{text-align:center;padding:40px 18px;border:1.5px dashed var(--line2);border-radius:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.bd-empty h3{margin:0;font-size:22px}.bd-empty p{margin:0;color:var(--fg2);max-width:52ch}
+.bd-empty-art{position:relative;width:120px;height:90px;margin-bottom:6px}
+.bd-empty-art i{position:absolute;top:0;left:38px;width:54px;height:76px;border-radius:6px;border:1.5px solid var(--gold);background:var(--panel2)}
+.bd-empty-art i:nth-child(1){transform:rotate(-14deg) translateX(-26px)}.bd-empty-art i:nth-child(3){transform:rotate(14deg) translateX(26px)}
+.bd-empty-art i:nth-child(2){z-index:1;background:color-mix(in srgb,var(--gold) 14%,var(--panel2))}
+#bd-prev{position:fixed;left:0;top:0;width:260px;z-index:9000;pointer-events:none;opacity:0;transition:opacity .1s}
+#bd-prev.on{opacity:1}#bd-prev img{width:100%;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:block}
+#bd-drop{position:fixed;inset:0;z-index:9500;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);pointer-events:none}
+#bd-drop.on{display:grid}
+.bd-drop-in{display:flex;flex-direction:column;gap:6px;align-items:center;padding:34px 48px;border:3px dashed var(--gold);border-radius:22px;background:var(--panel);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.bd-drop-in b{font:700 26px var(--f-display);color:var(--gold)}.bd-drop-in span{color:var(--fg2)}
+.bd-menu{position:fixed;z-index:9200;min-width:200px;max-width:240px;display:flex;flex-direction:column;padding:6px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.bd-menu button{text-align:left;padding:9px 10px;border:0;background:none;color:var(--fg);border-radius:8px;cursor:pointer;font:500 14px var(--f-body,inherit)}
+.bd-menu button:hover,.bd-menu button:focus-visible{background:var(--panel2)}.bd-menu button.bad{color:var(--bad)}
+.bd-savestat{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;border:1px solid var(--line2)}
+.bd-savestat.good{border-color:var(--good)}.bd-savestat.good b{color:var(--good)}.bd-savestat.warn b{color:var(--gold)}
+.bd-oh{margin:6px 0 0;font-size:14px;color:var(--fg2)}
+.bd-olist{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+.bd-orow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px;border-radius:10px}.bd-orow:hover{background:var(--panel2)}
+@media (max-width:720px){
+  .bd-hero-r{justify-content:flex-start}.bd-hero-r .btn{flex:1 1 auto}
+  .bd-row{grid-template-columns:auto auto minmax(0,1fr) auto auto;row-gap:0}
+  .bd-row .bd-cost,.bd-row .bd-set{display:none}
+  .bd-sz-m{--bd-w:128px}.bd-sz-l{--bd-w:170px}
+  .bd-v-stacks .bd-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.bd-flash{animation:none}.bd-stack .bd-tile,.bd-rimg img{transition:none}}
+`;document.head.append(st)})();
+
+/* ===== v6.22 Constructed report: a real read of 60-card decks (Standard, Pioneer, Modern, Legacy, Vintage, Pauper, Other).
+   Archetype, land count (Frank Karsten's formula), colored sources per color (Karsten's 60-card table), opening-hand odds,
+   curve and role targets for the archetype, copy consistency, sideboard coverage, and a card-by-card compare to a pasted list.
+   Everything comes from the deck and Scryfall card data; no metagame site is contacted. ===== */
+const CX_TYPES=['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment'];
+const cxOr=c=>String((c&&(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text||'').join('\n')))||'').toLowerCase().replace(/\s*\([^()]*\)/g,'');
+const cxFront=c=>String((c&&((c.card_faces&&c.card_faces[0]&&c.card_faces[0].type_line)||c.type_line))||'');
+/* sources needed for about a 90% chance to cast on curve in 60-card decks (Frank Karsten, 2022 update; turn = mana value) */
+const CX_SRC={1:{1:14,2:13,3:12,4:11,5:10,6:10,7:9},2:{2:21,3:18,4:16,5:15,6:14,7:13},3:{3:23,4:20,5:19,6:17,7:16},4:{4:24,5:22,6:21,7:20}};
+function cxNeed(need,turn){need=Math.max(1,Math.min(4,need));turn=Math.max(need,Math.min(7,turn));const t=CX_SRC[need];return t[turn]||t[Math.min(7,Math.max(...Object.keys(t).map(Number)))]}
+const CX_ARCH={
+  Aggro:{lands:[18,22],early:14,inter:[4,10],threats:16,draw:0,blurb:'Wins fast with cheap creatures. Wants lots of one- and two-drops, a low curve and just enough removal to clear blockers.'},
+  Burn:{lands:[18,21],early:16,inter:[0,99],threats:8,draw:0,blurb:'Points damage at the opponent. Wants as many cheap burn spells and hasty threats as possible, and few lands.'},
+  Tempo:{lands:[18,22],early:12,inter:[8,16],threats:10,draw:4,blurb:'Cheap threats backed by counterspells and cheap interaction. Wants cantrips to smooth draws.'},
+  Midrange:{lands:[22,26],early:8,inter:[8,14],threats:12,draw:4,blurb:'Trades one-for-one and wins with sturdy threats. Wants solid removal, card advantage and a curve that peaks at three or four.'},
+  Control:{lands:[24,28],early:6,inter:[12,24],threats:4,draw:6,blurb:'Answers everything, then wins late. Wants lots of interaction, sweepers, card advantage and a few hard-to-answer win conditions.'},
+  Ramp:{lands:[24,28],early:6,inter:[4,10],threats:8,draw:2,blurb:'Accelerates into big threats. Wants plenty of mana acceleration and enough payoffs to ramp into.'},
+  Combo:{lands:[18,24],early:8,inter:[2,10],threats:0,draw:6,blurb:'Assembles a combination of cards that wins. Wants card selection, tutors and protection for the combo.'}};
+function cxRead(A){
+  const F=A.fmt||{};const N=F.mainN||A.total||60;
+  const main=A.rows.filter(r=>r.section!=='side');const spells=main.filter(r=>!r.isLand);
+  const q=f=>spells.filter(f).reduce((s,r)=>s+r.qty,0);
+  const has=(r,t)=>r.tags&&r.tags.has(t);
+  const creatures=q(r=>/Creature/.test(cxFront(r.card)));
+  const walkers=q(r=>/Planeswalker/.test(cxFront(r.card)));
+  const burn=q(r=>/deals? (\d+|x) damage to (any target|target player|target opponent|each opponent|any one target)|deals? (\d+|x) damage to target (creature or player|player or planeswalker)/.test(cxOr(r.card)));
+  const removal=q(r=>has(r,'removal')||has(r,'answer'));const counters=q(r=>has(r,'counterspell'));const sweepers=q(r=>has(r,'sweeper'));
+  const draw=q(r=>has(r,'draw'));const cantrips=q(r=>has(r,'cantrip'));const accel=q(r=>has(r,'acceleration'));const tutors=q(r=>has(r,'tutor'));const discard=q(r=>has(r,'discard'));
+  const early=q(r=>r.cmc<=2);const inter=removal+counters+sweepers+discard;
+  const cheap=q(r=>r.cmc<=2&&(has(r,'cantrip')||has(r,'dork')||has(r,'rock')||has(r,'ritual')||(has(r,'draw')&&r.cmc<=1)));
+  const avg=A.avgMV||0;
+  /* the deck's shape, most specific first */
+  let arch='Midrange',why='a mix of threats and answers';
+  const combo=(A.combos||[]).length>0;
+  if(combo&&(tutors+cantrips>=6||(A.combos||[]).length>=2)){arch='Combo';why='it contains '+(A.combos||[]).length+' known combo'+((A.combos||[]).length===1?'':'s')+' and card selection to find it'}
+  else if(burn>=12&&creatures<=16&&avg<=2.3){arch='Burn';why=burn+' burn spells and a '+avg.toFixed(2)+' average mana value'}
+  else if(creatures>=16&&avg<=2.5){arch='Aggro';why=creatures+' creatures and a low curve ('+avg.toFixed(2)+')'}
+  else if(counters>=4&&creatures>=8&&avg<=2.4){arch='Tempo';why=counters+' counterspells with '+creatures+' cheap threats'}
+  else if(inter>=12&&creatures+walkers<=10){arch='Control';why=inter+' interaction spells and only '+(creatures+walkers)+' threats'}
+  else if(accel>=8||(accel>=5&&avg>=3.2)){arch='Ramp';why=accel+' mana accelerants and a '+avg.toFixed(2)+' average mana value'}
+  else if(combo){arch='Combo';why='it contains '+(A.combos||[]).length+' known combo'+((A.combos||[]).length===1?'':'s')}
+  /* spell/land double-faced cards count as part of a land (Karsten: 0.38, or 0.74 for mythic ones) */
+  const mdfcW=A.rows.filter(r=>r.section!=='side'&&!r.isLand&&A_.isMDFCland(r.card)).reduce((s,r)=>s+r.qty*(r.card.rarity==='mythic'?0.74:0.38),0);
+  const lands=Math.round((A.landCount+mdfcW)*10)/10;
+  /* Frank Karsten's 60-card land formula, scaled to the deck size */
+  const recRaw=(19.59+1.90*avg-0.28*cheap)*(N/60);
+  const rec=Math.max(14,Math.min(28,Math.round(recRaw)));
+  return {N,arch,why,T:CX_ARCH[arch],creatures,walkers,burn,removal,counters,sweepers,draw,cantrips,accel,tutors,discard,early,inter,cheap,avg,lands,rec,threats:creatures+walkers};
+}
+/* colors: for each color, the hardest spell to cast on curve and the sources it needs */
+function cxColors(A){const out=[];const S=A.sources||{};const LN=A.landCount||0;
+  for(const k of ['W','U','B','R','G']){let worst=null;
+    for(const r of A.rows){if(r.isLand||r.section==='side')continue;const p=Math.round(((r.pips||{})[k]||0));if(p<1)continue;
+      if(/\{X\}/.test(String(r.card.mana_cost||'')))continue;
+      const turn=Math.max(p,Math.round(r.cmc)||1);const need=cxNeed(p,turn);
+      if(!worst||need>worst.need||(need===worst.need&&r.qty>worst.qty))worst={card:r.card.name,pips:p,turn,need,qty:r.qty}}
+    if(!worst)continue;const have=Math.round((S[k]||0)*2)/2;
+    /* when every land already makes the color there is nothing more the mana base can do */
+    const all=LN>0&&have>=LN-0.5;
+    out.push(Object.assign({k,have,all,ok:all||have>=worst.need-0.5,short:all?0:Math.max(0,Math.ceil(worst.need-have))},worst))}
+  return out}
+/* hypergeometric odds for the opening hand and land drops */
+function cxOdds(A,X){const N=X.N,L=Math.round(X.lands);const H=A_.hyper,AL=A_.hyperAtLeast;
+  const range=(lo,hi,n)=>{let s=0;for(let i=lo;i<=hi;i++)s+=H(i,L,N,n);return s};
+  const lo=X.arch==='Burn'||X.arch==='Aggro'?1:2,hi=X.arch==='Control'||X.arch==='Ramp'?5:4;
+  return {keep:range(lo,hi,7),lo,hi,screw:range(0,lo-1,7),flood:range(hi+1,7,7),
+    t3play:AL(3,L,N,9),t3draw:AL(3,L,N,10),t4play:AL(4,L,N,10),t4draw:AL(4,L,N,11),t2play:AL(2,L,N,8)}}
+/* sideboard coverage */
+const CX_SB=[
+  {k:'gy',l:'Graveyard hate',re:/exile (all|each|target)[^.]*graveyard|exile all cards from (all|target player's) graveyards?|cards in graveyards can't|exile target card from a graveyard|if a card would be put into an opponent's graveyard/,q:'(otag:graveyard-hate)',why:'Reanimator, Dredge, delirium and escape decks are common in eternal formats.'},
+  {k:'art',l:'Artifact answers',re:/(destroy|exile) (target|each|all)[^.]*artifact|artifacts? can't/,q:'(o:"destroy target artifact" or o:"exile target artifact" or o:"destroy target noncreature permanent" or o:"artifact or enchantment")',why:'Artifact decks, equipment and mana rocks.'},
+  {k:'ench',l:'Enchantment answers',re:/(destroy|exile) (target|each|all)[^.]*enchantment/,q:'(o:"destroy target enchantment" or o:"exile target enchantment" or o:"artifact or enchantment")',why:'Enchantment-based decks and sagas.'},
+  {k:'sweep',l:'Sweepers',tag:'sweeper',q:'(otag:sweeper or otag:board-wipe)',why:'Wide token and go-wide aggro decks.'},
+  {k:'cheapint',l:'Cheap removal',fn:(r)=>(r.tags.has('removal')||r.tags.has('answer'))&&r.cmc<=2,q:'(otag:removal) mv<=2',why:'Fast aggro starts.'},
+  {k:'ctr',l:'Counterspells or discard',fn:r=>r.tags.has('counterspell')||r.tags.has('discard'),q:'(otag:counterspell or otag:discard) mv<=3',why:'Combo and control decks.'},
+  {k:'life',l:'Life gain',tag:'lifegain',q:'o:"gain" o:"life" mv<=3',why:'Burn.'}];
+function cxSide(A){const side=A.resolved.filter(e=>e.section==='side'&&e.card);
+  const rows=side.map(e=>({card:e.card,qty:e.qty,tags:A_.tagCard(e.card),cmc:A_.cmcOf(e.card),o:cxOr(e.card)}));
+  const cov=CX_SB.map(c=>({c,n:rows.filter(r=>c.fn?c.fn(r):c.tag?r.tags.has(c.tag):c.re.test(r.o)).reduce((s,r)=>s+r.qty,0)}));
+  return {rows,cov,n:rows.reduce((s,r)=>s+r.qty,0)}}
+
+/* the findings list: what to fix first */
+function cxFindings(A,X,C,O,SB){const out=[];const T=X.T;const add=(sev,title,body)=>out.push({sev,title,body});
+  /* legality first: these stop the deck from being played at all */
+  const lg=(A.validity||[]).filter(v=>v.sev==='bad');for(const v of lg.slice(0,8))add('bad','Not legal: '+v.msg,'Fix this before playing the deck in '+((A.fmt||{}).name||'this format')+'.');
+  if(lg.length>8)add('bad',(lg.length-8)+' more legality problems','See the Format check tab for the full list.');
+  const dl=X.lands-X.rec;
+  /* the formula is a fit with about ±2.75 lands of spread, and aggro decks deliberately run fewer: only flag counts outside both the formula and the archetype's usual range */
+  const lo=Math.min(X.rec-2,T.lands[0]),hi=Math.max(X.rec+2,T.lands[1]);
+  if(X.lands<lo||X.lands>hi)add((X.lands<lo-2||X.lands>hi+2)?'bad':'warn',(dl<0?'Too few lands':'Too many lands')+': '+X.lands+' for a '+X.avg.toFixed(2)+' average mana value',
+    'Frank Karsten\'s formula suggests about '+X.rec+' lands for this curve'+(X.cheap?' (with '+X.cheap+' cheap cantrips and mana sources counted)':'')+' and '+X.arch.toLowerCase()+' decks usually play '+T.lands[0]+'–'+T.lands[1]+'. '+(dl<0?'Consider adding '+Math.max(1,Math.round(lo-X.lands))+'.':'Consider cutting '+Math.max(1,Math.round(X.lands-hi))+' for spells.'));
+  else add('good','Land count fits',X.lands+' lands. The formula suggests '+X.rec+' and '+X.arch.toLowerCase()+' decks usually play '+T.lands[0]+'–'+T.lands[1]+'.');
+  for(const c of C){if(c.ok)continue;add(c.short>=3?'bad':'warn','Not enough '+A_.COLOR_NAME[c.k].toLowerCase()+' sources for '+c.card,
+    'To cast it on turn '+c.turn+' about 9 times in 10 you want around '+c.need+' '+A_.COLOR_NAME[c.k].toLowerCase()+' sources; you have '+c.have+'. Add dual lands that make '+A_.COLOR_NAME[c.k].toLowerCase()+', or cut the color\'s hardest cards.')}
+  if(C.length&&C.every(c=>c.ok))add('good','Colors are well supported','Every color has enough sources for its hardest card on curve.');
+  if(C.length>=3)add('info','Three or more colors','Check that your dual lands enter untapped often enough for a '+X.arch.toLowerCase()+' deck.');
+  if(T.early&&X.early<T.early)add(X.early<T.early-4?'bad':'warn','Few cheap plays for '+X.arch,X.early+' spells cost two or less. '+X.arch+' decks usually want '+T.early+' or more.');
+  if(X.inter<T.inter[0])add(X.inter<T.inter[0]-3?'bad':'warn','Light on interaction',X.inter+' removal, counterspells, sweepers and discard spells. '+X.arch+' decks usually play at least '+T.inter[0]+'.');
+  if(T.draw&&X.draw+X.cantrips<T.draw)add('warn','Little card advantage',X.draw+' card-draw and '+X.cantrips+' cantrip spells. '+X.arch+' decks usually want '+T.draw+' or more.');
+  if(T.threats&&X.threats<T.threats&&X.arch!=='Burn')add('warn','Few threats',X.threats+' creatures and planeswalkers. '+X.arch+' decks usually want '+T.threats+' or more.');
+  if(X.arch==='Control'&&X.threats<2)add('warn','Few ways to win','Control decks still need two to four win conditions that survive removal.');
+  /* copies: the best cards should be 4-ofs */
+  const nl=A.rows.filter(r=>!r.isLand&&r.section!=='side');const ones=nl.filter(r=>r.qty===1&&!/Legendary/.test(cxFront(r.card)));
+  if(ones.length>=7)add('warn',ones.length+' different one-ofs','A 60-card deck draws its key cards more often as 4-ofs. Make your best spells 3 or 4 copies and cut the weakest one-ofs: '+ones.slice(0,6).map(r=>r.card.name).join(', ')+(ones.length>6?'…':'')+'.');
+  const four=nl.filter(r=>r.qty>=4).length;if(four>=6)add('good',four+' playsets','Core cards at four copies make the deck consistent.');
+  if(O.keep<0.75)add('warn','Opening hands are often unkeepable','Only '+Math.round(O.keep*100)+'% of seven-card hands have '+O.lo+'–'+O.hi+' lands.');
+  if(SB.n===0)add('warn','No sideboard','Most events play best-of-three. Add 15 sideboard cards under a "Sideboard" heading.');
+  else if(SB.n<15)add('info','Sideboard has '+SB.n+' cards','15 gives you the most options.');
+  const ef=['Modern','Legacy','Vintage','Pioneer','Pauper'].includes((A.fmt||{}).name);
+  if(SB.n&&ef&&!SB.cov.find(x=>x.c.k==='gy').n)add('warn','No graveyard hate in the sideboard','Graveyard decks are a big part of '+A.fmt.name+'. Two to four pieces are common.');
+  return out}
+
+/* ---- search Scryfall for cards that fill a gap (format legal, in the deck's colors) ---- */
+async function cxFind(A,title,q){const F=A.fmt||{};const ci=(A.ci||[]).join('')||'C';
+  const full=q+(F.key?' legal:'+F.key:'')+' id<='+ci+' -t:basic';
+  const box=h('div',{class:'cx-find'},h('div',{class:'hint'},'Looking up cards…'));const dl=dialog(title,box);
+  try{const r=await SF.search(full);box.innerHTML='';
+    if(!r.cards.length){box.append(h('div',{class:'hint'},'No matching cards found in your colors for '+(F.name||'this format')+'.'));return}
+    box.append(h('div',{class:'hint'},'Legal in '+(F.name||'any format')+', in your colors ('+ci+'), most played first. Tap a card for details.'),
+      h('div',{class:'cx-fgrid'},r.cards.slice(0,24).map(c=>h('button',{type:'button',class:'cx-fc',title:c.name,onclick:()=>openCard(c)},cardImg(c,'normal')?h('img',{src:cardImg(c,'normal'),alt:c.name,loading:'lazy'}):h('span',{},c.name),h('small',{},c.name+(priceOf(c,'nonfoil')?' · '+fmt$(priceOf(c,'nonfoil')):''))))))}
+  catch(e){box.innerHTML='';box.append(h('div',{class:'hint'},'Could not search Scryfall: '+(e.message||e)))}}
+
+/* ---- compare to a pasted list (for example a tournament list you copied) ---- */
+function cxCompare(A,text){const p=parseCardsText(text);const pick=(arr,side)=>{const m=new Map();for(const x of arr){if(side?x.section!=='side':x.section==='side')continue;const k=norm(x.name);m.set(k,{name:x.name,qty:(m.get(k)||{qty:0}).qty+x.qty})}return m};
+  const mine=A.resolved.filter(e=>e.card||e.name).map(e=>({name:e.card?e.card.name:e.name,qty:e.qty,section:e.section==='commander'?'main':e.section}));
+  const out={};for(const side of [false,true]){const a=pick(mine,side),b=pick(p.cards,side);const rows=[];
+    for(const [k,v] of b){const m=a.get(k)||a.get(norm(String(v.name).split('//')[0]));const mq=m?m.qty:0;if(mq!==v.qty)rows.push({name:v.name,mine:mq,theirs:v.qty})}
+    for(const [k,v] of a){if(!b.has(k)&&!b.has(norm(String(v.name).split('//')[0])))rows.push({name:v.name,mine:v.qty,theirs:0})}
+    rows.sort((x,y)=>(y.theirs-y.mine)-(x.theirs-x.mine)||x.name.localeCompare(y.name));out[side?'side':'main']=rows}
+  out.n=p.cards.length;return out}
+
+function cxTab(A){const F=A.fmt||{};if(F.cmdr)return HGFmt.tabFormat(A);
+  const X=cxRead(A),C=cxColors(A),O=cxOdds(A,X),SB=cxSide(A),FD=cxFindings(A,X,C,O,SB);
+  const pct=v=>Math.round(v*100)+'%';
+  const kpi=(l,v,s,cls)=>h('div',{class:'kpi'},h('span',{class:'l'},l),h('span',{class:'v',style:cls?'color:var(--'+cls+')':''},String(v)),h('span',{class:'s'},s));
+  const out=[];
+  const bad=A.validity.filter(v=>v.sev==='bad').length;
+  out.push(h('section',{class:'card cx-hero'},h('div',{class:'body'},
+    h('div',{class:'cx-arch'},h('span',{class:'crumb'},(F.name||'Constructed')+' · '+X.N+' cards'+(SB.n?' + '+SB.n+' sideboard':'')),h('h2',{},X.arch),h('p',{},'Reads as '+X.arch.toLowerCase()+' because of '+X.why+'. '+X.T.blurb)),
+    h('div',{class:'cx-legal '+(bad?'bad':'good')},h('b',{},bad?bad+' legality problem'+(bad===1?'':'s'):'Legal in '+(F.name||'this format')),h('span',{class:'hint'},bad?'See the Format check tab.':'Size, copy limits and bans checked')))));
+  /* findings */
+  const sevOrder={bad:0,warn:1,info:2,good:3};
+  out.push(card('What to work on',h('div',{class:'stack',style:'gap:0'},FD.slice().sort((a,b)=>sevOrder[a.sev]-sevOrder[b.sev]).map(f=>h('div',{class:'finding'},h('i',{class:'sev '+(f.sev==='info'?'warn':f.sev)}),h('div',{},h('b',{},f.title),h('span',{},f.body)))))));
+  /* mana */
+  const dl=X.lands-X.rec;
+  out.push(card('Mana',h('div',{class:'stack'},
+    h('div',{class:'grid g4 cx-kpis'},kpi('Lands',X.lands,(A.mdfc?'spell-lands count as part of a land · ':'')+'of '+X.N,X.lands>=Math.min(X.rec-2,X.T.lands[0])&&X.lands<=Math.max(X.rec+2,X.T.lands[1])?'good':'warn'),kpi('Suggested',X.rec,'Karsten formula'),kpi('Average MV',X.avg.toFixed(2),'spells only'),kpi('Cheap smoothing',X.cheap,'cantrips and mana sources at 2 or less')),
+    C.length?h('div',{class:'cx-colors'},C.map(c=>h('div',{class:'cx-col '+(c.ok?'ok':'short')},h('span',{class:'pip '+c.k},c.k),
+      h('div',{class:'cx-colbar'},h('i',{style:'width:'+Math.min(100,c.have/Math.max(c.need,1)*100)+'%'})),
+      h('div',{class:'cx-coltxt'},h('b',{},c.have+' of '+c.need+' sources'+(c.all&&c.have<c.need?' (every land)':'')),h('span',{class:'hint'},c.card+' ('+'{'+c.k+'}'.repeat(c.pips)+' on turn '+c.turn+')'))))):null,
+    h('div',{class:'hint'},'Sources needed are Frank Karsten\'s numbers for a 90% chance to cast the card on curve in a 60-card deck. Lands that make two colors count for both; fetch lands count for the colors they can find.'))));
+  /* odds */
+  out.push(card('Opening hands and land drops',h('div',{class:'stack'},h('div',{class:'grid g4 cx-kpis'},
+    kpi('Keepable 7',pct(O.keep),O.lo+' to '+O.hi+' lands',O.keep>=0.8?'good':O.keep>=0.7?'warn':'bad'),kpi('Too few lands',pct(O.screw),'fewer than '+O.lo+' in 7'),kpi('Too many',pct(O.flood),'more than '+O.hi+' in 7'),
+    kpi('3rd land on turn 3',pct(O.t3play),'on the play · '+pct(O.t3draw)+' on the draw',O.t3play>=0.75?'good':'warn')),
+    h('div',{class:'hint'},'Plain odds for '+Math.round(X.lands)+' lands in '+X.N+' cards, before mulligans. 4th land on turn 4: '+pct(O.t4play)+' on the play, '+pct(O.t4draw)+' on the draw.'))));
+  /* archetype targets */
+  const tr=(l,v,target,ok)=>h('tr',{},h('td',{},l),h('td',{class:'r num'},String(v)),h('td',{class:'r'},target),h('td',{class:'r'},h('span',{class:'chip '+(ok?'good':'warn')},ok?'On target':'Below')));
+  const T=X.T;
+  out.push(card('Against a typical '+X.arch.toLowerCase()+' deck',h('div',{class:'stack'},h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'What'),h('th',{class:'r'},'Yours'),h('th',{class:'r'},'Typical'),h('th',{class:'r'},''))),h('tbody',{},
+    tr('Lands',X.lands,T.lands[0]+'–'+T.lands[1],X.lands>=T.lands[0]-0.5&&X.lands<=T.lands[1]+0.5),
+    T.early?tr('Spells at 2 mana or less',X.early,T.early+'+',X.early>=T.early):null,
+    T.inter[1]<99?tr('Interaction (removal, counters, sweepers, discard)',X.inter,T.inter[0]+'+',X.inter>=T.inter[0]):null,
+    T.threats?tr('Threats (creatures, planeswalkers)',X.threats,T.threats+'+',X.threats>=T.threats):null,
+    T.draw?tr('Card draw and cantrips',X.draw+X.cantrips,T.draw+'+',X.draw+X.cantrips>=T.draw):null,
+    X.arch==='Burn'?tr('Burn spells',X.burn,'12+',X.burn>=12):null))),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('span',{class:'hint'},'Find '+(F.name||'')+' cards in your colors:'),
+      h('button',{class:'btn sm',onclick:()=>cxFind(A,'Cheap removal','(otag:removal) mv<=2')},'Cheap removal'),
+      h('button',{class:'btn sm',onclick:()=>cxFind(A,'Card advantage','(otag:card-advantage or otag:draw) mv<=4')},'Card advantage'),
+      h('button',{class:'btn sm',onclick:()=>cxFind(A,'Two-drop creatures','t:creature mv=2')},'Two-drop creatures'),
+      h('button',{class:'btn sm',onclick:()=>cxFind(A,'Dual lands','t:land -t:basic produces>=2')},'Dual lands')),
+    h('div',{class:'hint'},'Typical ranges are rules of thumb from competitive decklists; strong decks break them on purpose.'))));
+  out.push(card('Mana curve',h('div',{html:curveSVG(A.curve)})));
+  /* copies */
+  const nl=A.rows.filter(r=>!r.isLand&&r.section!=='side');const byQ=[4,3,2,1].map(n=>({n,rows:nl.filter(r=>(n===4?r.qty>=4:r.qty===n))}));
+  out.push(card('Copies',h('div',{class:'stack'},h('div',{class:'grid g4 cx-kpis'},byQ.map(b=>kpi(b.n===4?'4-ofs':b.n+'-ofs',b.rows.length,b.rows.reduce((s,r)=>s+r.qty,0)+' cards'))),
+    h('div',{class:'cx-copies'},byQ.filter(b=>b.rows.length).map(b=>h('div',{},h('b',{},b.n===4?'Four or more':b.n===1?'One':b.n===2?'Two':'Three'),h('span',{class:'hint'},' '+b.rows.map(r=>r.card.name).join(', ')))))))) ;
+  /* sideboard */
+  out.push(card('Sideboard'+(SB.n?' ('+SB.n+')':''),h('div',{class:'stack'},
+    h('div',{class:'cx-sb'},SB.cov.map(x=>h('div',{class:'cx-sbr '+(x.n?'ok':'miss')},h('span',{class:'chip '+(x.n?'good':'')},x.n?String(x.n):'0'),h('div',{},h('b',{},x.c.l),h('span',{class:'hint'},' '+x.c.why)),x.n?null:h('button',{class:'btn sm',onclick:()=>cxFind(A,x.c.l,x.c.q)},'Find')))),
+    h('div',{class:'hint'},SB.n?'Counts come from what the sideboard cards do. A card can count in more than one row.':'No sideboard yet. Add one under a "Sideboard" heading, then analyze again.'))));
+  /* compare */
+  const ta=h('textarea',{rows:'6',placeholder:'Paste a decklist to compare against, for example a recent tournament list you copied from a deck site.','aria-label':'Decklist to compare against',style:'width:100%'});ta.value=LAB.cxRef||'';
+  const res=h('div',{class:'stack'});
+  const run=()=>{LAB.cxRef=ta.value;res.innerHTML='';if(!ta.value.trim())return;const D=cxCompare(A,ta.value);if(!D.n){res.append(h('div',{class:'hint'},'No cards found in that list.'));return}
+    for(const [k,l] of [['main','Main deck'],['side','Sideboard']]){const rows=D[k];
+      res.append(h('h4',{style:'margin:6px 0 0'},l+(rows.length?' · '+rows.length+' difference'+(rows.length===1?'':'s'):' · same')));
+      if(rows.length)res.append(h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{class:'r'},'Yours'),h('th',{class:'r'},'Theirs'),h('th',{class:'r'},''))),
+        h('tbody',{},rows.map(r=>h('tr',{},h('td',{},r.name),h('td',{class:'r num'},String(r.mine)),h('td',{class:'r num'},String(r.theirs)),h('td',{class:'r'},h('span',{class:'chip '+(r.theirs>r.mine?'warn':'')},r.theirs>r.mine?'+'+(r.theirs-r.mine)+' theirs':'+'+(r.mine-r.theirs)+' yours'))))))))}};
+  out.push(card('Compare to another list',h('div',{class:'stack'},ta,h('div',{class:'row'},h('button',{class:'btn primary',onclick:run},'Compare'),h('span',{class:'hint'},'Matches by card name, so different printings count as the same card.')),res)));
+  if(LAB.cxRef)setTimeout(run,0);
+  return h('div',{class:'stack cx'},...out)}
+
+/* ---- Deck Lab: the report is the first tab for 60-card formats ---- */
+(function(){const _plt=window.paintLabTab;window.paintLabTab=function(){if(LAB.tab==='cx'&&LAB.A&&LAB.A.fmt&&!LAB.A.fmt.cmdr){const box=$('#lab-tab');if(!box)return;box.innerHTML='';box.append(cxTab(LAB.A));return}if(LAB.tab==='cx')LAB.tab='review';return _plt.apply(this,arguments)}})();
+(function(){const st=document.createElement('style');st.id='hg-cx22';st.textContent=`
+.cx-hero .body{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.cx-arch{display:flex;flex-direction:column;gap:4px;max-width:70ch;min-width:0;flex:1 1 320px}.cx-arch h2{margin:0;font:800 clamp(28px,4vw,40px)/1.05 var(--f-display)}.cx-arch p{margin:0;color:var(--fg2)}
+.cx-legal{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;border:1px solid var(--line2)}.cx-legal.good b{color:var(--good)}.cx-legal.bad b{color:var(--bad)}.cx-legal.bad{border-color:var(--bad)}
+.cx-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.cx-colors{display:flex;flex-direction:column;gap:10px}
+.cx-col{display:grid;grid-template-columns:auto minmax(80px,220px) minmax(0,1fr);gap:12px;align-items:center}
+.cx-colbar{position:relative;height:10px;border-radius:6px;background:var(--panel2);overflow:hidden}.cx-colbar i{position:absolute;left:0;top:0;bottom:0;background:var(--good);border-radius:6px}.cx-col.short .cx-colbar i{background:var(--warn,var(--gold))}
+.cx-coltxt{display:flex;flex-direction:column;min-width:0}.cx-col.short .cx-coltxt b{color:var(--warn,var(--gold))}
+.cx-copies{display:flex;flex-direction:column;gap:6px}
+.cx-sb{display:flex;flex-direction:column;gap:2px}
+.cx-sbr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.cx-sbr:last-child{border-bottom:0}
+.cx-sbr .chip{min-width:28px;justify-content:center}
+.cx-fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:60vh;overflow:auto}
+.cx-fc{display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:none;color:var(--fg);cursor:pointer;text-align:left}.cx-fc img{width:100%;border-radius:4.75%/3.5%;display:block}.cx-fc small{font-size:12px;color:var(--fg2)}
+@media (max-width:560px){.cx-col{grid-template-columns:auto minmax(0,1fr)}.cx-col .cx-colbar{display:none}}
+`;document.head.append(st)})();
+/* the deck header and Format check use the same archetype and land suggestion as the report */
+(function(){const F=window.HGFmt;if(!F||!F.apply)return;const _ap=F.apply;F.apply=function(A,opts){const r=_ap.apply(this,arguments);
+  try{if(A.fmt&&!A.fmt.cmdr&&A.fmt.shape){const X=cxRead(A);A.fmt.shape.arch=X.arch;A.fmt.shape.rec=X.rec;A.fmt.shape.have=X.lands;A.recLands=X.rec}}catch(e){}return r}})();
+
 /* ===== v6.18.0 Deck Showcase: a shareable picture of the analysis, drawn on a canvas in the Gibbon colours ===== */
 const SC_COL={bg:'#06100a',bg2:'#09160d',panel:'#0e1b13',panel2:'#13241a',line:'#2a4b37',fg:'#e9f4ea',fg2:'#a6c0ab',fg3:'#6f8f78',gold:'#e9a56a',gold2:'#f6c99c',green:'#52d06c',green2:'#9be8aa',good:'#4fd8ae',warn:'#f0b24a',bad:'#f27373'};
 const SC_MANA={W:'#efe6c0',U:'#5aa7ff',B:'#a58bd1',R:'#ef6a5a',G:'#58c27d',C:'#aab2c4'};
@@ -14909,7 +15742,7 @@ function boot(){
   SF.seed(DEMO.cards);
   applyTheme();
   const nav=$('#nav');
-  [['home','home','Home'],['lab','lab','Lab'],['play','play','Play'],['doctor','doctor','Doctor'],['budget','coin','Budget'],['collection','coll','Cards'],['table','table','Table'],['rules','rules','Rules'],['kill','hourglass','Games']].forEach(([r,ic,l])=>nav.append(h('a',{href:'#'+r,'data-r':r,html:iconHTML(ic)+'<span>'+l+'</span>'})));
+  [['home','home','Home'],['build','build','Build'],['lab','lab','Lab'],['play','play','Play'],['doctor','doctor','Doctor'],['budget','coin','Budget'],['collection','coll','Cards'],['table','table','Table'],['rules','rules','Rules'],['kill','hourglass','Games']].forEach(([r,ic,l])=>nav.append(h('a',{href:'#'+r,'data-r':r,html:iconHTML(ic)+'<span>'+l+'</span>'})));
   const foot=$('#rail-foot');
   const themeBtn=h('button',{class:'iconbtn',title:'Themes, language and music','aria-label':'Themes, language and music',onclick:()=>openAppearance()},icon('sun'));
   const soundBtn=h('button',{class:'iconbtn',title:'Toggle sound','aria-label':'Toggle sound',onclick:()=>{SETTINGS.sound=!SETTINGS.sound;saveSettings();soundBtn.replaceChildren(icon(SETTINGS.sound?'vol':'volx'));toast('Sound '+(SETTINGS.sound?'on':'off'))}},icon(SETTINGS.sound?'vol':'volx'));
@@ -14932,6 +15765,7 @@ function homeView(){
   try{const nb=bkNudge(c);if(nb)wrap.append(nb)}catch(e){}
   const wins=games.filter(g=>g.winner).length;
   wrap.append(h('div',{class:'grid g3 home7'},
+    modCard('build','Deck Builder',(()=>{try{const n=(Store.get('hg.builder.v1',{})||{}).decks;return n&&n.length?n.length+' deck'+(n.length>1?'s':'')+' in progress':'Search, drag in cards, pick versions'}catch(e){return 'Build a deck card by card'}})(),'','build'),
     modCard('lab','Deck Lab',decks.length?decks.length+' saved deck'+(decks.length>1?'s':''):'Grades, bracket, simulation','lab'),
     modCard('play','Play & Stream','Play any of your decks; Stream mode hides your hand on OBS and SpellTable','','play'),
     modCard('coll','Collection',st.n?fmtN(st.n)+' cards · '+fmt$(st.v):'Cards, wishlist, trades, prices','collection','collection'),

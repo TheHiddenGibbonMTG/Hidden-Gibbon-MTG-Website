@@ -118,6 +118,7 @@ section.wrap{padding-top:84px;padding-bottom:84px}
 /* modules */
 .modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
 .mod{padding:24px;display:flex;flex-direction:column;gap:12px}
+.mod.wide{grid-column:1/-1}.mod.wide p{max-width:75ch}
 .mod .ico{width:46px;height:46px;border-radius:var(--notch);display:grid;place-items:center;border:1px solid var(--line2);background:var(--bg2);color:var(--gold)}
 .mod .ico svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .mod h3{font-size:21px}
@@ -209,14 +210,14 @@ footer{border-top:1px solid var(--line);background:rgba(6,16,10,.92);padding:44p
 <main id="top">
 <div class="hero wrap">
 <div class="hero-copy">
-<span class="crumb">Hidden Gibbon Command · v6.21.0</span>
+<span class="crumb">Hidden Gibbon Command · v6.22.0</span>
 <h1>Your whole Commander night, <em>one free app.</em></h1>
 <p class="lede">Analyze decks, track your collection, run the table with life and commander damage, and settle rules arguments. No account. No ads. No paywall. Ever.</p>
 <div class="btns">
-<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.21.0/HiddenGibbonCommand-6.21.0-Setup.exe" download>
+<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.22.0/HiddenGibbonCommand-6.22.0-Setup.exe" download>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg>
 <span class="lbl">Download for Windows<small>.EXE · 84 MB</small></span></a>
-<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.21.0/HiddenGibbonCommand-6.21.0.apk" download>
+<a class="btn btn-gold" href="https://github.com/TheHiddenGibbonMTG/Hidden-Gibbon-MTG-Apps/releases/download/command-v6.22.0/HiddenGibbonCommand-6.22.0.apk" download>
 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
 <span class="lbl">Download for Android<small>.APK · 36 MB</small></span></a>
 <a class="btn" href="https://hiddengibbon.com/" target="_blank" rel="noopener">
@@ -238,7 +239,7 @@ footer{border-top:1px solid var(--line);background:rgba(6,16,10,.92);padding:44p
 </div>
 <div class="base"><i></i><i></i><i></i></div>
 <span class="tag t1">STATUS <b>ONLINE</b></span>
-<span class="tag t2">BUILD <b>6.21.0</b></span>
+<span class="tag t2">BUILD <b>6.22.0</b></span>
 <span class="tag t3">COST <b>$0.00</b></span>
 </div>
 </div>
@@ -247,7 +248,8 @@ footer{border-top:1px solid var(--line);background:rgba(6,16,10,.92);padding:44p
 <section id="modules" class="wrap" aria-labelledby="modules-h">
 <div class="head"><div><span class="crumb">Modules</span><h2 id="modules-h">Everything in one app</h2><p>Command brings every Hidden Gibbon tool together, so there's only one thing to install.</p></div></div>
 <div class="modules">
-<div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.4 9.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 15h9"/></svg></div><h3>Deck Lab</h3><p>Grades, bracket estimate and simulation, plus combo finding with a built-in finder and Commander Spellbook.</p><span class="code">MOD-01 · ANALYZE</span></div>
+<div class="panel mod wide"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="11" height="14" rx="2"/><path d="M7 3h10a2 2 0 0 1 2 2v9M8.5 11v6M5.5 14h6"/></svg></div><h3>Deck Builder</h3><p>Build a deck card by card: search Scryfall or drag cards in from Scryfall and EDHREC, pick the exact version of every card, and see it as a list, a grid or stacks. Mark what you own and save it to your collection; decks you can't finish yet wait under construction.</p><span class="code">MOD-00 · BUILD</span></div>
+<div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.4 9.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 15h9"/></svg></div><h3>Deck Lab</h3><p>Grades, bracket estimate and simulation for Commander, a full report for Standard through Pauper, and combo finding with Commander Spellbook.</p><span class="code">MOD-01 · ANALYZE</span></div>
 <div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></div><h3>Deck Doctor</h3><p>Cut a list to 100, fill a short list, or build a new deck from a commander, with real manabases, 96 archetypes and your bracket and budget.</p><span class="code">MOD-02 · BUILD</span></div>
 <div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></div><h3>Collection</h3><p>Cards, decklists, wishlist, trades, Scryfall prices and a proxy maker.</p><span class="code">MOD-03 · TRACK</span></div>
 <div class="panel mod"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.6 3.2 7.8 8 9 4.8-1.2 8-4.4 8-9V6l-8-3z"/><path d="M12 9v6M9 12h6"/></svg></div><h3>Table</h3><p>Life totals, commander damage, counters, timers and game stats for your pod.</p><span class="code">MOD-04 · PLAY</span></div>
