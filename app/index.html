@@ -2808,7 +2808,6 @@ function openCard(c,extra){
 }
 
 /* ---- charts (SVG strings) ---- */
-const COLORVAR={W:'var(--W)',U:'var(--U)',B:'var(--B)',R:'var(--R)',G:'var(--G)',C:'var(--C)'};
 function radarSVG(axes,size){
   size=size||300;const cx=size/2,cy=size/2,R=size*0.34,n=axes.length;
   const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
@@ -2904,7 +2903,6 @@ const ownedOf=(m,name)=>{const n=String(name||'');let v=m.get(norm(n))||m.get(no
   return v};
 function powerLabel(p){return p>=85?'Highly tuned':p>=70?'Tuned':p>=55?'Focused':p>=40?'Casual+':'Casual'}
 function loadDeckLib(){return Store.get(K.decks,[])}
-function saveDeckLib(l){Store.set(K.decks,l)}
 
 /* a commander listed under "Commander" and again in the main list is one card, not two */
 function cmdDedupe(list,secOf){secOf=secOf||(e=>e.section);const cm=new Set(list.filter(e=>secOf(e)==='commander').map(e=>norm(e.name)));if(!cm.size)return list;
@@ -3238,20 +3236,6 @@ function tabCards(A){
 const BASIC_RE=/^(snow-covered )?(plains|island|swamp|mountain|forest|wastes)$/i;
 
 /* ---- Playtest ---- */
-function tabPlay(A){
-  const wrap=h('div',{class:'stack'});
-  const newGame=()=>{const d=[];for(const r of A.rows){if(r.section==='commander')continue;for(let i=0;i<r.qty;i++)d.push(r.card)}for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}LAB.pt={lib:d.slice(7),hand:d.slice(0,7),bf:[],gy:[],turn:1,mull:0,cmd:A.cmd,cmdCast:false}};
-  if(!LAB.pt)newGame();
-  const paint=()=>{wrap.innerHTML='';const P=LAB.pt;
-    wrap.append(h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{if(P.lib.length){P.hand.push(P.lib.shift());}paint()}},'Draw'),h('button',{class:'btn primary',onclick:()=>{P.turn++;if(P.lib.length)P.hand.push(P.lib.shift());paint()}},icon('play'),'Next turn'),h('button',{class:'btn',onclick:()=>{P.mull++;const all=[...P.hand,...P.lib];for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]]}P.hand=all.slice(0,7);P.lib=all.slice(7);const bottom=Math.max(0,P.mull-1);for(let b=0;b<bottom;b++){const c=P.hand.pop();P.lib.push(c)}paint()}},'Mulligan'+(P.mull?` (${P.mull})`:'')),h('button',{class:'btn',onclick:()=>{newGame();paint()}},icon('dice'),'New game'),h('span',{class:'spacer'}),h('span',{class:'chip'},'Turn '+P.turn),h('span',{class:'chip'},P.lib.length+' in library'),h('span',{class:'chip'},P.bf.filter(A_.isLand).length+' lands in play')));
-    if(P.cmd)wrap.append(card('Command zone',h('div',{class:'row'},h('div',{style:'width:120px'},cardTile(P.cmd)),h('div',{class:'stack'},h('div',{},h('b',{},P.cmd.name),' ',costHTML(P.cmd.mana_cost)),h('button',{class:'btn sm',onclick:()=>{P.cmdCast=!P.cmdCast;paint()}},P.cmdCast?'Return to command zone (tax +2)':'Cast commander'),P.cmdCast?h('span',{class:'chip good'},'On the battlefield'):null))));
-    const zone=(title,arr,onclick)=>card(title+' ('+arr.length+')',arr.length?h('div',{class:'cardgrid',style:'grid-template-columns:repeat(auto-fill,minmax(104px,1fr))'},arr.map((c,i)=>{const t=cardTile(c);t.onclick=()=>onclick(i);t.title='Click to move: '+c.name;return t})):h('div',{class:'hint'},'Empty'));
-    wrap.append(zone('Battlefield',P.bf,i=>{P.gy.push(P.bf.splice(i,1)[0]);paint()}));
-    wrap.append(zone('Hand',P.hand,i=>{P.bf.push(P.hand.splice(i,1)[0]);paint()}));
-    wrap.append(h('div',{class:'hint'},'Click a hand card to put it onto the battlefield. Click a battlefield card to send it to the graveyard. This is a goldfish table: it tracks zones, not rules.'));
-    if(P.gy.length)wrap.append(zone('Graveyard',P.gy,i=>{P.hand.push(P.gy.splice(i,1)[0]);paint()}))};
-  paint();return wrap;
-}
 
 /* ---- Export ---- */
 function tabExport(A){
@@ -3268,28 +3252,6 @@ MODULES.lab={render:labView};
 
 /* ===== Deck Lab v2: report card, strategy, card report, library ===== */
 const gradeCls=g=>g[0]==='A'?'good':g[0]==='B'?'cyan':g[0]==='C'?'warn':'bad';
-function areaTile(a){return `<a class="gtile ${gradeCls(a.grade)}" href="#" data-area="${a.id}"><b>${a.grade}</b><span>${esc(a.title)}</span><div class="bar"><i style="width:${a.score}%;background:var(--${gradeCls(a.grade)==='cyan'?'cyan':gradeCls(a.grade)})"></i></div></a>`}
-function tabReview(A){
-  const R=LAB.R;if(!R)return h('div',{class:'empty'},'Review unavailable.');
-  const top=R.areas.slice().sort((a,b)=>b.score-a.score);
-  const praise=[],crit=[];
-  for(const a of top){for(const t of a.praise.slice(0,1))praise.push({a:a.title,t})}
-  for(const a of top.slice().reverse()){for(const t of a.crit.slice(0,2))crit.push({a:a.title,t})}
-  const hero=h('div',{class:'card hero-strip'},
-    h('div',{class:'bigGrade '+gradeCls(R.grade)},h('b',{},R.grade),h('span',{},'overall grade')),
-    h('div',{class:'stack',style:'flex:1;min-width:240px'},h('div',{style:'font:600 18px var(--f-display)'},'Deck report card'),h('p',{class:'muted',style:'margin:0'},R.summary),
-      h('div',{class:'hint'},'Grades compare the list against typical Commander expectations. They describe construction quality, not how well it matches your table or your plan.')));
-  const tiles=h('div',{class:'gtiles',html:R.areas.map(areaTile).join(''),onclick:e=>{const a=e.target.closest('[data-area]');if(a){e.preventDefault();const t=document.getElementById('area-'+a.dataset.area);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}}});
-  const best=card('What this build does well',praise.length?h('div',{class:'stack',style:'gap:0'},praise.slice(0,6).map(p=>h('div',{class:'finding'},h('i',{class:'sev good'}),h('div',{},h('span',{style:'color:var(--fg)'},p.t),h('em',{style:'color:var(--fg3)'},p.a))))):'Nothing stands out yet.');
-  const worst=card('What holds it back',crit.length?h('div',{class:'stack',style:'gap:0'},crit.slice(0,6).map(p=>h('div',{class:'finding'},h('i',{class:'sev warn'}),h('div',{},h('span',{style:'color:var(--fg)'},p.t),h('em',{style:'color:var(--fg3)'},p.a))))):'No weaknesses detected.');
-  const detail=R.areas.map(a=>h('section',{class:'card',id:'area-'+a.id},h('header',{},h('h3',{},a.title),h('div',{class:'row'},h('span',{class:'chip '+gradeCls(a.grade)},a.grade+' · '+a.score))),
-    h('div',{class:'body stack'},
-      a.praise.length?h('div',{class:'stack',style:'gap:0'},a.praise.map(t=>h('div',{class:'finding'},h('i',{class:'sev good'}),h('div',{},h('span',{style:'color:var(--fg)'},t))))):null,
-      a.crit.length?h('div',{class:'stack',style:'gap:0'},a.crit.map(t=>h('div',{class:'finding'},h('i',{class:'sev warn'}),h('div',{},h('span',{style:'color:var(--fg)'},t))))):null,
-      a.actions.length?h('div',{class:'callout'},h('b',{},'Try: '),a.actions.join(' ')):null,
-      a.cards&&a.cards.length?h('div',{class:'pill-list'},a.cards.slice(0,14).map(n=>h('span',{class:'chip',style:'cursor:pointer',onclick:()=>{const c=SF.peek(n);if(c)openCard(c)}},n))):null)));
-  return h('div',{class:'stack'},hero,tiles,h('div',{class:'grid g2'},best,worst),h('div',{class:'grid g2'},detail));
-}
 function tabStrategy(A){
   const R=LAB.R,S=LAB.sim;
   const wc=card('Ways this deck wins',R.wincons.length?h('div',{class:'stack'},R.wincons.map(w=>h('div',{class:'stack',style:'gap:4px'},h('div',{class:'row',style:'justify-content:space-between'},h('b',{},w.label),h('span',{class:'chip '+(w.strength>=50?'good':w.strength>=25?'warn':'')},w.strength+'/100')),h('div',{class:'bar'},h('i',{style:'width:'+w.strength+'%'})),w.note?h('div',{class:'hint'},w.note):null,w.cards.length?h('div',{class:'pill-list'},w.cards.slice(0,8).map(n=>h('span',{class:'chip',style:'cursor:pointer',onclick:()=>{const c=SF.peek(n);if(c)openCard(c)}},n))):null))):h('div',{class:'empty'},h('h4',{},'No win routes detected'),'Add finishers, overrun effects, drain or a combo.'));
@@ -3314,17 +3276,6 @@ function tabStrategy(A){
       h('div',{html:`<h4 style="font-size:13px;margin-bottom:4px">Plays made and mana used</h4>${lineSVG([{values:S.playRate.slice(1),color:'var(--cyan)',area:true},{values:S.efficiency.slice(1),color:'var(--gold)'}],{ymax:1,pct:true,xlabels:xl,label:'Play rate and mana efficiency'})}<div class="legend"><span><i style="background:var(--cyan)"></i>Turns with a play</span><span><i style="background:var(--gold)"></i>Mana spent</span></div>`}),
       h('div',{html:`<h4 style="font-size:13px;margin-bottom:4px">Goldfish combat damage</h4>${lineSVG([{values:S.avgDamage.slice(1),color:'var(--R)',area:true}],{ymax:Math.max(10,Math.ceil(Math.max(...S.avgDamage)/10)*10),xlabels:xl,label:'Average combat damage dealt'})}<div class="hint">Average damage from creatures against an empty board, 40 life. Win by T8 in ${A_.pct(S.killBy[8])}% of games. Dead hands on T4: ${A_.pct(S.deadHand4)}%.</div>`})));}
   return h('div',{class:'stack'},h('div',{class:'grid g2'},wc,tab),cmd,h('div',{class:'grid g2'},acc,land),eff);
-}
-function tabReport(A){
-  const R=LAB.R;let vf='all',q='';const wrap=h('div',{class:'stack'});const body=h('div',{});
-  const verd=['Staple','Strong','Solid','Filler','Weak'];
-  const paint=()=>{body.innerHTML='';const rows=R.cards.filter(c=>(vf==='all'||c.verdict===vf)&&(!q||c.name.toLowerCase().includes(q)));
-    body.append(h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th>Card</th><th>Verdict</th><th class="r">Score</th><th class="r">MV</th><th class="r">Price</th><th>Why</th></tr></thead><tbody>${rows.map(c=>`<tr data-n="${esc(c.name)}" style="cursor:pointer"><td><b>${esc(c.name)}</b></td><td><span class="chip ${c.verdict==='Staple'?'gold':c.verdict==='Strong'?'good':c.verdict==='Solid'?'':c.verdict==='Filler'?'warn':'bad'}">${c.verdict}</span></td><td class="r num">${c.score}</td><td class="r num">${c.cmc}</td><td class="r num">${c.price?fmt$(c.price):'—'}</td><td class="dim" style="font-size:12px">${esc(c.why.join(' · '))||'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No cards match.</td></tr>'}</tbody></table>`,onclick:e=>{const tr=e.target.closest('tr[data-n]');if(tr){const c=SF.peek(tr.dataset.n);if(c)openCard(c)}}}))};
-  const counts=verd.map(v=>[v,R.cards.filter(c=>c.verdict===v).length]);
-  wrap.append(card('Card-by-card report',h('div',{class:'stack'},
-    h('div',{class:'row'},seg([['all','All ('+R.cards.length+')'],...counts.map(([v,n])=>[v,v+' ('+n+')'])],'all',v=>{vf=v;paint()}),h('span',{class:'spacer'}),h('input',{type:'search',placeholder:'Filter cards',style:'max-width:200px',oninput:e=>{q=e.target.value.toLowerCase();paint()}})),
-    h('div',{class:'hint'},'Scores add up the jobs a card does (ramp, draw, removal, protection, finishing), how many themes it feeds, whether it fits your commander and whether it costs too much for what it does. They are heuristics from card text, so treat "Weak" as a prompt to look, not an order to cut.'),body)));
-  paint();return wrap;
 }
 /* ---- deck library dialog, rename, duplicate, notes ---- */
 function renameDeck(name){name=(name||'').trim()||'Untitled deck';LAB.name=name;if(LAB.deckId){const lib=loadDeckLib();const d=lib.find(x=>x.id===LAB.deckId);if(d){d.name=name;d.updated=Date.now();saveDeckLib(lib)}}}
@@ -3373,10 +3324,7 @@ function compareDecks(){
 
 /* ===== Collection ===== */
 const COLL={tab:'cards',q:'',color:'',type:'',sort:'value',page:0,res:[],searching:false,sets:null,setSel:'',setCards:null};
-function loadColl(){const c=Store.get(K.coll,null)||{};return Object.assign({cards:[],wishlist:[],trades:[],history:[],decks:[],bling:[],tradeBinder:{}},c)}
-function saveColl(c){const ok=Store.set(K.coll,c);if(!ok)toast('Storage is full or blocked. Download a backup so you do not lose data.',true)}
 function collStats(c){let n=0,v=0,u=0;for(const x of c.cards){n+=x.qty;u++;v+=(x.price||0)*x.qty}return {n,v,u}}
-function snapshotValue(c){const s=collStats(c);const d=localDay();const last=c.history[c.history.length-1];if(last&&last.d>=d){last.v=s.v;last.n=s.n}else c.history.push({d,v:Math.round(s.v*100)/100,n:s.n});if(c.history.length>400)c.history.shift()}
 /* card condition: Near Mint unless told otherwise */
 let MASS_COND='NM';
 const COND=[['NM','Near Mint'],['LP','Lightly Played'],['MP','Moderately Played'],['HP','Heavily Played'],['DMG','Damaged']];
@@ -3421,18 +3369,6 @@ function paintColl(){
 function paintCollTab(){const box=$('#coll-tab');if(!box)return;box.innerHTML='';box.append({cards:tabCollCards,add:tabAdd,decks:tabDecks,wish:tabWish,desk:tabDesk,trade:tabTrade,bling:tabBling,track:tabTrack,sets:tabSets,proxy:tabProxy,cust:tabCustom,tools:tabTools}[COLL.tab]())}
 
 /* import */
-async function importFile(e){const f=e.target.files[0];if(!f)return;const text=await f.text();
-  try{
-    if(/\.json$/i.test(f.name)||text.trim().startsWith('{')){const o=JSON.parse(text);if(!Array.isArray(o.collection||o.cards))throw new Error('Not a Hidden Gibbon backup.');
-      const c=loadColl();const src=o.cards||o.collection;let added=0;
-      for(const x of src){if(!x||!x.name)continue;const fin=x.finish||'nonfoil';const cnd=normCond(x.cond);const ex=c.cards.find(y=>(x.id&&y.id===x.id&&y.finish===fin&&condOf(y)===cnd));const q=Math.max(0,Math.floor(Number(x.qty)||0));if(!q)continue;if(ex)ex.qty=Math.max(ex.qty,q);else{c.cards.push({id:x.id||uid(),name:String(x.name),set:x.set||'',setName:x.setName||'',number:x.number||'',finish:fin,cond:cnd,qty:q,price:Number(x.price)||0,image:x.image&&/^https:\/\/cards\.scryfall\.io\//.test(x.image)?x.image:null,typeLine:x.typeLine||'',colors:x.colors||[],ci:x.ci||x.colors||[],cmc:x.cmc||0,gc:!!x.gameChanger||!!x.gc,rarity:x.rarity||''});added++}}
-      if(Array.isArray(o.decks)&&!c.decks.length)c.decks=o.decks.filter(d=>d&&Array.isArray(d.cards)).map(d=>({id:d.id||uid(),name:d.name||'Deck',cards:d.cards.map(k=>({name:k.name,qty:k.qty||1}))}));
-      if(Array.isArray(o.wishlist)&&!c.wishlist.length)c.wishlist=o.wishlist;
-      snapshotValue(c);saveColl(c);toast('Imported '+added+' new entr'+(added===1?'y':'ies')+' (old Collection Tracker backups work too).');paintColl();
-    }else{await massImportText(text)}
-  }catch(err){toast(err.message,true)}
-  e.target.value='';
-}
 async function massImportText(text,silent){
   const lines=text.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
   const rows=[];
@@ -3454,38 +3390,6 @@ let CSV_SEP=',';
 function splitCsv(l,sep){sep=sep||CSV_SEP;const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){cur+='"';i++}else q=!q}else if(ch===sep&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(x=>x.trim())}
 
 /* cards tab */
-function tabCollCards(){
-  const c=loadColl();const wrap=h('div',{class:'stack'});
-  if(!c.cards.length)return h('div',{class:'empty'},h('h4',{},'Your collection is empty'),h('div',{},'Search for cards in the Add cards tab, import a CSV or a backup, or load the sample so you can see how it works.'),h('div',{class:'row',style:'justify-content:center;margin-top:12px'},h('button',{class:'btn primary',onclick:()=>{COLL.tab='add';paintCollTab()}},icon('plus'),'Add cards'),h('button',{class:'btn',onclick:()=>{SF.seed&&0;for(const cd of DEMO.cards.slice(0,40))addToColl(cd,'nonfoil',1);toast('Added 40 sample cards (no prices).');paintColl()}},'Load sample cards')));
-  const q=h('input',{type:'search',placeholder:'Filter by name or type',value:COLL.q,'aria-label':'Filter collection',oninput:e=>{COLL.q=e.target.value;COLL.page=0;paintList()}});
-  const colorSel=h('select',{'aria-label':'Colour',onchange:e=>{COLL.color=e.target.value;COLL.page=0;paintList()}},...[['','Any colour'],['W','White'],['U','Blue'],['B','Black'],['R','Red'],['G','Green'],['M','Multicolour'],['C','Colourless']].map(([v,l])=>h('option',{value:v,selected:COLL.color===v},l)));
-  const typeSel=h('select',{'aria-label':'Type',onchange:e=>{COLL.type=e.target.value;COLL.page=0;paintList()}},...['','Creature','Instant','Sorcery','Artifact','Enchantment','Planeswalker','Land'].map(v=>h('option',{value:v,selected:COLL.type===v},v||'Any type')));
-  const sortSel=h('select',{'aria-label':'Sort',onchange:e=>{COLL.sort=e.target.value;paintList()}},...[['value','Total value'],['price','Unit price'],['name','Name'],['cmc','Mana value'],['qty','Quantity']].map(([v,l])=>h('option',{value:v,selected:COLL.sort===v},l)));
-  const listBox=h('div',{class:'stack'});
-  function paintList(){
-    const c=loadColl();let rows=c.cards.slice();const qq=COLL.q.toLowerCase();
-    rows=rows.filter(x=>(!qq||x.name.toLowerCase().includes(qq)||(x.typeLine||'').toLowerCase().includes(qq))&&(!COLL.type||typeOf(x.typeLine)===COLL.type)&&(!COLL.color||(COLL.color==='M'?(x.colors||[]).length>1:COLL.color==='C'?!(x.colors||[]).length:(x.colors||[]).includes(COLL.color)))&&passExtra(x));
-    const key={value:x=>-(x.price||0)*x.qty,price:x=>-(x.price||0),name:x=>x.name,cmc:x=>x.cmc||0,qty:x=>-x.qty}[COLL.sort];rows.sort((a,b)=>{const A=key(a),B=key(b);return A<B?-1:A>B?1:0});
-    const per=50,pages=Math.max(1,Math.ceil(rows.length/per));COLL.page=Math.min(COLL.page,pages-1);const slice=rows.slice(COLL.page*per,COLL.page*per+per);
-    listBox.innerHTML='';
-    listBox.append(h('div',{class:'hint'},rows.length+' entries match · '+fmtN(rows.reduce((s,x)=>s+x.qty,0))+' cards · '+fmt$(rows.reduce((s,x)=>s+(x.price||0)*x.qty,0))));
-    const pager=()=>pages>1?h('div',{class:'row'},h('button',{class:'btn sm',disabled:COLL.page===0,onclick:()=>{COLL.page--;paintList()}},'Previous'),h('span',{class:'hint'},'Page '+(COLL.page+1)+' of '+pages),h('button',{class:'btn sm',disabled:COLL.page>=pages-1,onclick:()=>{COLL.page++;paintList()}},'Next')):null;
-    if(COLL.view==='grid'){listBox.append(gridView(slice),pager());return}
-    listBox.append(h('div',{class:'card'},h('div',{class:'tablewrap'},h('table',{},h('thead',{},h('tr',{},...['Card','Set','Finish','Condition','Qty','Price','Total',''].map((t,i)=>h('th',{class:i>=4&&i<=6?'r':''},t)))),h('tbody',{},...slice.map(x=>h('tr',{},
-      h('td',{},h('a',{href:'#',onclick:ev=>{ev.preventDefault();const cd=SF.peek(x.name);if(cd)openCard(cd);else SF.named(x.name).then(k=>k&&openCard(k)).catch(e=>toast(e.message,true))}},x.name),x.gc?h('span',{class:'tag gc'},'GC'):null),
-      h('td',{class:'dim'},(x.set||'').toUpperCase()+' '+(x.number||'')),h('td',{},x.finish==='nonfoil'?'':h('span',{class:'chip gold'},x.finish)),h('td',{style:'min-width:92px'},condSelect(condOf(x),v=>setCond(x,v),'Condition of '+x.name)),
-      h('td',{class:'r'},h('div',{class:'row',style:'justify-content:flex-end;flex-wrap:nowrap;gap:4px'},h('button',{class:'btn sm',onclick:()=>adj(x,-1),'aria-label':'Remove one'},icon('minus')),h('b',{class:'num'},String(x.qty)),h('button',{class:'btn sm',onclick:()=>adj(x,1),'aria-label':'Add one'},icon('plus')))),
-      h('td',{class:'r num'},fmt$(x.price)),h('td',{class:'r num'},fmt$((x.price||0)*x.qty)),
-      h('td',{class:'r'},h('div',{class:'row',style:'justify-content:flex-end;flex-wrap:nowrap;gap:4px'},h('button',{class:'btn sm',title:'Change to a different printing, set or finish',onclick:()=>HGPrint.change(x)},'Version'),h('button',{class:'btn sm ghost',title:'Add to wishlist/trade',onclick:()=>toggleTrade(x)},x.trade?'Trading':'Trade'))))))))));
-    if(pages>1)listBox.append(h('div',{class:'row'},h('button',{class:'btn sm',disabled:COLL.page===0,onclick:()=>{COLL.page--;paintList()}},'Previous'),h('span',{class:'hint'},'Page '+(COLL.page+1)+' of '+pages),h('button',{class:'btn sm',disabled:COLL.page>=pages-1,onclick:()=>{COLL.page++;paintList()}},'Next')));
-  }
-  wrap.append(h('div',{class:'row'},h('div',{style:'flex:1;min-width:200px'},q),h('div',{style:'width:150px'},colorSel),h('div',{style:'width:150px'},typeSel),h('div',{style:'width:150px'},sortSel)),extraFilters(paintList),listBox);
-  paintList();
-  // refresh prices button
-  wrap.append(h('div',{class:'row'},h('button',{class:'btn',onclick:async function(){this.disabled=true;this.textContent='Refreshing…';/* by exact printing, never by name (6.21 fix) */await refreshAllPrices(false);paintColl()}},icon('flip'),'Refresh prices'),h('div',{class:'hint'},'Prices come from Scryfall and change daily. A snapshot is saved each day you use the app.')));
-  return wrap;
-}
-async function fetchFresh(names){const m=new Map();const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({identifiers:names.map(n=>({name:n}))})});if(!r.ok)throw new Error('Scryfall returned '+r.status);const j=await r.json();for(const c of (j.data||[])){m.set(norm(c.name),c)}await sleep(120);return m}
 function adj(x,d){const c=loadColl();const t=c.cards.find(y=>sameEntry(y,x));if(!t)return;const u=(t.qty+d<=0)?undoSnap():null;t.qty+=d;if(t.qty<=0)c.cards=c.cards.filter(y=>y!==t);snapshotValue(c);saveColl(c);paintColl();if(u)undoToast('Removed '+t.name,u)}
 function toggleTrade(x){const c=loadColl();const t=c.cards.find(y=>sameEntry(y,x));if(t){t.trade=!t.trade;saveColl(c);toast(t.name+(t.trade?' set aside for trade':' removed from trade binder'));paintCollTab()}}
 
@@ -3518,13 +3422,6 @@ function tabAdd(){
 }
 
 /* wishlist */
-function tabWish(){
-  const c=loadColl();const owned=ownedMap();
-  if(!c.wishlist.length)return h('div',{class:'empty'},h('h4',{},'Wishlist is empty'),'Use the star on any search result in Add cards, or send missing cards from a deck.');
-  const total=c.wishlist.reduce((s,w)=>s+(w.price||0),0);
-  return card('Wishlist ('+c.wishlist.length+')',h('div',{class:'stack'},h('div',{class:'row'},h('span',{class:'chip'},'Total '+fmt$(total)),h('button',{class:'btn sm',onclick:()=>copyText(c.wishlist.map(w=>'1 '+w.name).join('\n'),'Wishlist copied')},icon('copy'),'Copy list')),
-    h('div',{class:'tablewrap',html:`<table><tbody>${c.wishlist.map((w,i)=>`<tr><td>${esc(w.name)}</td><td class="r num">${fmt$(w.price)}</td><td class="r">${owned.get(norm(w.name))?'<span class="chip good">owned</span>':''}</td><td class="r"><button class="btn sm danger" data-i="${i}">Remove</button></td></tr>`).join('')}</tbody></table>`,onclick:e=>{const b=e.target.closest('button[data-i]');if(!b)return;const c2=loadColl();c2.wishlist.splice(Number(b.dataset.i),1);saveColl(c2);paintCollTab()}})));
-}
 /* trade binder & ledger */
 function tabTrade(){
   const c=loadColl();const items=c.cards.filter(x=>x.trade);
@@ -3541,11 +3438,6 @@ function tabTrade(){
     h('div',{class:'stack'},card('Log a trade or sale',form),card('Trade history',ledgerRows.length?h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th>Date</th><th>With</th><th class="r">Out</th><th class="r">In</th><th class="r">Net</th></tr></thead><tbody>${ledgerRows.map(t=>`<tr><td>${esc(t.d)}</td><td>${esc(t.who)}</td><td class="r num">${fmt$(t.out)}</td><td class="r num">${fmt$(t.inn)}</td><td class="r num" style="color:var(--${t.inn-t.out>=0?'good':'bad'})">${fmt$(t.inn-t.out)}</td></tr>`).join('')}</tbody></table>`}):h('div',{class:'hint'},'No trades logged.'))));
 }
 /* bling binder */
-function tabBling(){
-  const c=loadColl();const cards=c.cards.filter(x=>x.bling);const pool=c.cards.filter(x=>!x.bling).sort((a,b)=>(b.price||0)-(a.price||0)).slice(0,30);
-  return h('div',{class:'stack'},card('Bling binder ('+cards.length+')',cards.length?h('div',{class:'cardgrid'},cards.map(x=>{const cd=SF.peek(x.name);const t=cd?cardTile(cd):h('div',{class:'mtg'},x.image?h('img',{src:x.image,alt:x.name}):h('div',{class:'ph',html:`<b>${esc(x.name)}</b>`}));return h('div',{class:'stack',style:'gap:4px'},t,h('div',{class:'row',style:'justify-content:space-between'},h('span',{class:'hint'},fmt$(x.price)),h('button',{class:'btn sm',onclick:()=>{const c2=loadColl();const t2=c2.cards.find(y=>sameEntry(y,x));t2.bling=false;saveColl(c2);paintCollTab()}},'Remove')))})):h('div',{class:'hint'},'Pick showpiece cards from the list below. They are kept out of the trade binder.')),
-    pool.length?card('Most valuable cards',h('div',{class:'pill-list'},pool.map(x=>h('button',{class:'chip',style:'cursor:pointer',onclick:()=>{const c2=loadColl();const t=c2.cards.find(y=>sameEntry(y,x));t.bling=true;t.trade=false;saveColl(c2);paintCollTab()}},x.name+' · '+fmt$(x.price))))):null);
-}
 /* set progress */
 function tabSets(){
   const c=loadColl();const wrap=h('div',{class:'stack'});const sel=h('select',{id:'set-sel','aria-label':'Set'});
@@ -3590,26 +3482,6 @@ const isBasicName=n=>/^(snow-covered )?(plains|island|swamp|mountain|forest|wast
 const FORMATS=['Commander','Standard','Pioneer','Modern','Legacy','Vintage','Pauper','Brawl','Other'];
 
 /* ---- grid view + extra filters (hooks used by patched tabCollCards) ---- */
-function gridView(rows){
-  return h('div',{class:'cardgrid',style:'grid-template-columns:repeat(auto-fill,minmax(130px,1fr))'},rows.map(x=>h('div',{class:'stack',style:'gap:4px;position:relative'},
-    h('button',{class:'gtilebtn',style:'border:0;background:none;padding:0;cursor:pointer','aria-label':'View '+x.name,onclick:()=>{const cd=SF.peek(x.name);if(cd)openCard(cd);else SF.named(x.name).then(k=>k&&openCard(k)).catch(e=>toast(e.message,true))}},
-      x.image?h('img',{src:x.image,alt:x.name,loading:'lazy',style:'width:100%;border-radius:8px;display:block'}):h('div',{class:'empty',style:'padding:30px 6px;font-size:12px'},x.name)),
-    h('span',{class:'qbadge'},'×'+x.qty),x.finish!=='nonfoil'?h('span',{class:'chip gold',style:'position:absolute;top:4px;left:4px'},x.finish):null,condOf(x)!=='NM'?h('span',{class:'chip',style:'position:absolute;top:4px;right:4px',title:condName(condOf(x))},condOf(x)):null,
-    h('div',{class:'row',style:'justify-content:space-between;flex-wrap:nowrap;gap:4px'},h('span',{class:'dim num',style:'font-size:12px'},fmt$(x.price)),h('div',{class:'row',style:'gap:2px;flex-wrap:nowrap'},h('button',{class:'btn sm',onclick:()=>adj(x,-1),'aria-label':'Remove one'},icon('minus')),h('button',{class:'btn sm',onclick:()=>adj(x,1),'aria-label':'Add one'},icon('plus')))),h('button',{class:'btn sm',style:'width:100%;justify-content:center',onclick:()=>HGPrint.change(x)},(x.set||'').toUpperCase()+' #'+(x.number||'?')+' · Version'))));
-}
-function extraFilters(onchange){
-  const c=loadColl();const sets=[...new Set(c.cards.map(x=>x.set).filter(Boolean))].sort();
-  const sel=(label,key,opts)=>h('select',{'aria-label':label,onchange:e=>{COLL[key]=e.target.value;COLL.page=0;onchange()}},...opts.map(([v,l])=>h('option',{value:v,selected:COLL[key]===v},l)));
-  return h('div',{class:'row'},
-    sel('Rarity','rarity',[['','Any rarity'],['common','Common'],['uncommon','Uncommon'],['rare','Rare'],['mythic','Mythic']]),
-    sel('Finish','fin',[['','Any finish'],['nonfoil','Nonfoil'],['foil','Foil'],['etched','Etched']]),
-    sel('Condition','cond',[['','Any condition'],...COND.map(([k,n])=>[k,n])]),
-    sel('Set','set',[['','Any set'],...sets.map(s=>[s,s.toUpperCase()])]),
-    h('label',{class:'row',style:'gap:6px'},h('span',{class:'dim',style:'font-size:12px'},'Min $'),h('input',{type:'number',min:'0',step:'0.5',value:COLL.min||'',style:'width:78px','aria-label':'Minimum price',oninput:e=>{COLL.min=Number(e.target.value)||0;COLL.page=0;onchange()}})),
-    h('label',{class:'row',style:'gap:6px'},h('input',{type:'checkbox',checked:COLL.gc,onchange:e=>{COLL.gc=e.target.checked;COLL.page=0;onchange()}}),'Game Changers'),
-    h('span',{class:'spacer'}),seg([['list','List'],['grid','Grid']],COLL.view,v=>{COLL.view=v;onchange()}));
-}
-function passExtra(x){return (!COLL.rarity||x.rarity===COLL.rarity)&&(!COLL.fin||x.finish===COLL.fin)&&(!COLL.cond||condOf(x)===COLL.cond)&&(!COLL.set||x.set===COLL.set)&&(!COLL.min||(x.price||0)>=COLL.min)&&(!COLL.gc||x.gc)}
 
 /* ---- Decklists ---- */
 function loadDecks(){const c=loadColl();c.decks=(c.decks||[]).map(d=>Object.assign({id:d.id||uid(),format:'Commander',commander:'',wins:0,losses:0,notes:'',ci:[],updated:Date.now()},d,{cards:cmdDedupe((d.cards||[]).map(x=>({...x})))}));return c}
@@ -3796,28 +3668,10 @@ function tabProxy(){
 }
 
 /* ---- Tools: export, clear ---- */
-function tabTools(){
-  const c=loadColl();const csv=()=>['Name,Quantity,Set,Collector Number,Finish,Condition,Price USD,Rarity',...c.cards.map(x=>[`"${x.name.replace(/"/g,'""')}"`,x.qty,x.set,x.number,x.finish,condName(condOf(x)),(x.price||0).toFixed(2),x.rarity||''].join(','))].join('\n');
-  const dated=ext=>'hidden-gibbon-collection-'+localDay()+'.'+ext;
-  const top=[...c.cards].sort((a,b)=>(b.price||0)*b.qty-(a.price||0)*a.qty).slice(0,10);
-  const byColor={W:0,U:0,B:0,R:0,G:0,M:0,C:0};for(const x of c.cards){const cs=x.colors||[];const k=cs.length>1?'M':cs.length?cs[0]:'C';byColor[k]+=x.qty}
-  const byType={};for(const x of c.cards){const t=typeOf(x.typeLine);byType[t]=(byType[t]||0)+x.qty}
-  const byRar={};for(const x of c.cards){const r=x.rarity||'unknown';byRar[r]=(byRar[r]||0)+x.qty}
-  const st=collStats(c);
-  const COL={W:'#e9e2c3',U:'#6fa4d9',B:'#8b7f93',R:'#e07a5f',G:'#7bbf6a',M:'#e0b85a',C:'#9aa3ad'};
-  return h('div',{class:'stack'},
-    h('div',{class:'grid g2'},
-      card('Composition',h('div',{class:'row',style:'align-items:flex-start;flex-wrap:nowrap'},h('div',{html:donutSVG(Object.entries(byColor).map(([k,v])=>({label:k,v,color:COL[k]})),150)}),h('div',{class:'stack',style:'gap:2px;font-size:12.5px'},...Object.entries(byColor).filter(([,v])=>v).map(([k,v])=>h('div',{class:'row',style:'gap:6px'},h('i',{style:'width:10px;height:10px;border-radius:50%;background:'+COL[k]}),(k==='M'?'Multicolour':k==='C'?'Colourless':A_.COLOR_NAME[k])+' '+v)))),h('div',{class:'hint',style:'margin-top:8px'},Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(' · ')+' | '+Object.entries(byRar).map(([k,v])=>k+' '+v).join(' · '))),
-      card('Most valuable',top.length?h('div',{class:'tablewrap',html:`<table class="tbl-sm"><tbody>${top.map(x=>`<tr><td>${esc(x.name)}</td><td class="r num">${x.qty}×</td><td class="r num">${fmt$((x.price||0)*x.qty)}</td></tr>`).join('')}</tbody></table>`}):h('div',{class:'hint'},'Add cards to see this.'))),
-    c.history.length>1?card('Value history',h('div',{html:lineSVG([{values:c.history.map(x=>x.v),color:'var(--gold)',area:true}],{ymax:Math.ceil(Math.max(...c.history.map(x=>x.v))*1.1)||10,xlabels:c.history.map((x,i)=>i%Math.ceil(c.history.length/6)===0?x.d.slice(5):''),label:'Collection value over time'})}),null):null,
-    card('Export',h('div',{class:'row'},h('button',{class:'btn',onclick:()=>download(dated('csv'),csv(),'text/csv')},icon('down'),'CSV'),h('button',{class:'btn',onclick:()=>copyText(c.cards.map(x=>x.qty+' '+x.name+' ('+(x.set||'').toUpperCase()+') '+(x.number||'')).join('\n'),'Copied in Moxfield format')},icon('copy'),'Copy as Moxfield list'),h('button',{class:'btn',onclick:()=>copyText(c.cards.map(x=>x.qty+' '+x.name).join('\n'),'Copied plain list')},icon('copy'),'Copy plain list'),h('button',{class:'btn',onclick:()=>download(dated('json'),JSON.stringify(mvBackupObject(),null,1),'application/json')},icon('down'),'Full backup (JSON)'))),
-    card('Danger zone',h('div',{class:'stack'},h('div',{class:'hint'},'Clearing removes all '+fmtN(st.n)+' cards from this browser. Download a backup first. Wishlist, decklists and the trade ledger are kept.'),h('button',{class:'btn danger',style:'align-self:flex-start',onclick:function(){confirmInline(this,'Clear all cards?',()=>{const cc=loadColl();cc.cards=[];cc.history=[];saveColl(cc);toast('Collection cleared');paintColl()})}},icon('trash'),'Clear collection'))));
-}
 
 /* ===== Collection v3: image-first browser, wishlist, bling, price updates, add deck to collection ===== */
 const CF={q:'',sort:'value',cols:[],types:[],rar:'',fin:'',set:'',min:'',max:'',gc:false,ban:false,rl:false,trade:false,bling:false,view:'grid',n:60};
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function showCard(name){const cd=SF.peek(name);if(cd)openCard(cd);else SF.named(name).then(k=>k&&openCard(k)).catch(e=>toast(e.message,true))}
 function ago(t){if(!t)return 'never';const m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const hh=Math.round(m/60);if(hh<48)return hh+' h ago';return Math.round(hh/24)+' days ago'}
 /* ---- batch add (one load, one save) ---- */
 /* the in-game (reskin) name of this printing, e.g. a Godzilla series card's real Magic name differs from the name on it */
@@ -3845,10 +3699,6 @@ function addDeckToCollection(){
   dl=dialog('Add this deck to your collection',body);paint();
 }
 /* ---- price refresh by exact printing ---- */
-async function fetchIdent(idents){
-  const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({identifiers:idents})});
-  if(!r.ok)throw new Error('Scryfall returned '+r.status);const j=await r.json();return j.data||[];
-}
 async function refreshAllPrices(silent){
   if(!SETTINGS.online){if(!silent)toast('Offline mode is on. Turn it off in the left bar to update prices.',true);return false}
   if(refreshAllPrices.busy)return false;refreshAllPrices.busy=true;
@@ -3890,11 +3740,6 @@ async function refreshAllPrices(silent){
     return true;
   }catch(e){if(!silent)toast(e.message,true);return false}
   finally{refreshAllPrices.busy=false}
-}
-function maybeAutoPrices(){
-  if(SETTINGS.autoPrices===false)return;const c=loadColl();if(!c.cards.length&&!c.wishlist.length)return;
-  if(c.pricesAt&&Date.now()-c.pricesAt<24*3600*1000)return;
-  refreshAllPrices(true).then(ok=>{if(ok){toast('Prices refreshed automatically.');if(currentRoute==='collection'&&!document.querySelector('dialog[open]'))paintColl()}})
 }
 /* ---- Collection tab: filter sidebar + image grid ---- */
 /* search by real name, reskin name (e.g. Khan, Mothra, Godzilla) or type; accents and small typos are forgiven */
@@ -4116,7 +3961,6 @@ function snapshotValue(c){const s=collStats(c);const d=phToday();c.history=c.his
 let trackT=0;
 function scheduleTrack(){clearTimeout(trackT);trackT=setTimeout(trackAll,80)}
 function trackAll(){try{const c=loadColl();if(!c.cards.length&&!(c.decks||[]).length&&!loadDeckLib().length)return;snapshotValue(c);Store.set(K.coll,c)}catch(e){}}
-function saveColl(c){const ok=Store.set(K.coll,c);if(!ok)toast('Storage is full or blocked. Download a backup so you do not lose data.',true);scheduleTrack()}
 function saveDeckLib(l){Store.set(K.decks,l);scheduleTrack()}
 function notePrices(cards){const c=loadColl();c.pt=c.pt||{};for(const cd of cards){if(!cd)continue;const p=priceOf(cd,'nonfoil');if(p)c.pt[norm(cd.name)]=p}Store.set(K.coll,c)}
 /* ---- series helpers ---- */
@@ -4150,10 +3994,6 @@ function phChart(pts,o){
 }
 function statStrip(pts){const vs=pts.map(p=>p.v);const dl=phDelta(pts);return h('div',{class:'grid g4 kpistrip'},...[['Now',vs.length?fmt$(vs[vs.length-1]):'—'],['Change',dl?dChip(dl):'—'],['High',vs.length?fmt$(Math.max(...vs)):'—'],['Low',vs.length?fmt$(Math.min(...vs)):'—']].map(([l,v])=>card(null,h('div',{class:'kpi',style:'padding:0'},h('span',{class:'l'},l),h('span',{class:'v',style:'font-size:20px'},v)))))}
 /* ---- card popout extra ---- */
-function showCard(name,entry){
-  const open=cd=>{const c=loadColl();const arr=entry&&c.ph&&c.ph[cardKey(entry)];openCard(cd,arr&&arr.length?h('div',{class:'phbox'},h('h4',{style:'font-size:13px;margin:6px 0'},'Price history, your copy'),phChart(toPts(arr),{h:150,label:'Price history for '+name}),h('div',{class:'hint'},arr.length+' day'+(arr.length===1?'':'s')+' tracked.')):null)};
-  const cd=SF.peek(name);if(cd)open(cd);else SF.named(name).then(k=>k&&open(k)).catch(e=>toast(e.message,true));
-}
 /* ---- tab ---- */
 function tabTrack(){
   const c=loadColl();const wrap=h('div',{class:'stack'});
@@ -4411,7 +4251,6 @@ setTimeout(()=>{try{syncDecks()}catch(e){}},1200);
 const OKIMG=/^https:\/\/(?:[a-z0-9-]+\.)*(?:scryfall\.io|scryfall\.com)\//i;
 const safeKey=k=>!['__proto__','prototype','constructor'].includes(k);
 const AR=a=>Array.isArray(a)?a:[];
-function isOldBackup(o){return o&&typeof o==='object'&&Array.isArray(o.collection)&&Array.isArray(o.decks)}
 function oldPreview(o){const n=a=>Array.isArray(a)?a.length:0;return {cards:n(o.collection),copies:(o.collection||[]).reduce((s,x)=>s+(Math.max(0,Number(x&&x.qty)||0)),0),decks:n(o.decks),drafts:n(o.hgDrafts),wish:n(o.wishlist),trade:n(o.tradeBinder),bling:n(o.blingBinder),hist:n(o.tradeHistory),valuePts:n(o.hgValueHistory),priceCards:o.hgPrintingPriceHistory&&typeof o.hgPrintingPriceHistory==='object'?Object.keys(o.hgPrintingPriceHistory).length:0,custom:n(o.customCards)}}
 function mergeSeries(arr,events){const m=new Map((arr||[]).map(a=>[a[0],a[1]]));for(const e of events||[]){const d=String(e.date||e.d||'').slice(0,10);const p=Number(e.price!=null?e.price:e.v);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&p>0&&!m.has(d))m.set(d,Math.round(p*100)/100)}return [...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1)}
 function mapOldDeck(d,asDraft){
@@ -4819,17 +4658,6 @@ const OCR={
     async read(c,kind){const w=SCAN.tess;await w.setParameters(kind==='info'?{tessedit_pageseg_mode:'7',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/ •'}:{tessedit_pageseg_mode:'7',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ',-"});
       const r=await w.recognize(c);return {text:r.data.text||'',conf:r.data.confidence||0}}}
 };
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.append(s)})}
-async function tessLoad(onMsg){
-  if(SCAN.tessState==='ready')return true;if(SCAN.tessState==='loading')return false;SCAN.tessState='loading';
-  try{
-    onMsg&&onMsg('Downloading the OCR engine… (one time, about 5 MB)');
-    if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-    SCAN.tess=await window.Tesseract.createWorker('eng',1,{logger:m=>{if(onMsg&&m.status)onMsg('OCR engine: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':''))}});
-    SCAN.tessState='ready';scanSave({ocr:'tess'});onMsg&&onMsg('OCR engine ready.');return true;
-  }catch(e){SCAN.tessState='failed';SCAN.tessErr=e.message||String(e);onMsg&&onMsg('Could not start the OCR engine: '+SCAN.tessErr+'. You can still type or say card names.');return false}
-}
-function activeEngine(){const p=scanPrefs();if(p.ocr==='off')return null;if(OCR.native.ok()&&p.ocr!=='tess')return OCR.native;if(OCR.tess.ok())return OCR.tess;if(OCR.native.ok())return OCR.native;return null}
 
 /* ---------- matching ---------- */
 function scanPool(){const s=new Set();try{for(const x of loadColl().cards)s.add(frontName(x.name));for(const x of Store.get(K.cache,[]))s.add(frontName(x.name))}catch(e){}return [...s]}
@@ -4859,36 +4687,6 @@ async function pinPrint(res,p){
 }
 
 /* ---------- one scan of a card that sits at `rect` inside `frame` ---------- */
-async function scanOnce(frame,rect,eng,dbg){
-  const out={title:'',info:'',parsed:null,res:null};
-  const titleTexts=[];
-  for(const dy of [0,-.012,.012]){
-    const r=SC_REG.title,sx=rect.x+rect.w*r.x0,sy=rect.y+rect.h*(r.y0+dy),sw=rect.w*(r.x1-r.x0),sh=rect.h*(r.y1-r.y0);
-    const base=cropTo(frame,sx,sy,sw,sh,1000);
-    if(dbg&&dy===0)dbg.title=cloneCanvas(base);
-    for(const mode of ['gray','bin']){
-      const cv=enhance(cloneCanvas(base),mode);let t;try{t=await eng.read(cv,'title')}catch(e){t={text:'',conf:0}}
-      if(t.text&&t.text.trim())titleTexts.push(t);
-    }
-    // stop early when a pool name already matches strongly
-    const q=titleTexts.map(t=>scanParse(t.text,'').title).filter(Boolean);
-    let ok=false;for(const s of q){for(const n of poolNames()){if(simil(s,n)>=.92){ok=true;break}}if(ok)break}
-    if(ok)break;
-  }
-  const cands=[...new Set(titleTexts.map(t=>scanParse(t.text,'').title).filter(Boolean))];
-  out.title=cands.join('  |  ');
-  // info line (set + collector number)
-  const ri=SC_REG.info,ix=rect.x+rect.w*ri.x0,iw=rect.w*(ri.x1-ri.x0),half=rect.h*(ri.y1-ri.y0)/2;
-  let infoTxt='';
-  for(let k=0;k<2;k++){const ibase=cropTo(frame,ix,rect.y+rect.h*ri.y0+half*k,iw,half,1600);if(dbg&&k===0)dbg.info=cloneCanvas(ibase);
-    try{const t=await eng.read(enhance(cloneCanvas(ibase),'gray'),'info');infoTxt+=(t.text||'')+'\n'}catch(e){}}
-  out.info=infoTxt.trim();
-  let best=null;
-  for(const t of cands){const p=scanParse(t,infoTxt);const res=await resolveName(p.title);if(res&&(res.card||res.cands.length)){const sc=res.card?res.conf:0;if(!best||sc>best.sc){best={sc,res,p}}if(sc>=.92)break}}
-  if(best){out.parsed=best.p;out.res=best.res;if(best.res.card)await pinPrint(best.res,best.p)}
-  else out.parsed=scanParse(titleTexts[0]&&titleTexts[0].text,infoTxt);
-  return out;
-}
 
 /* ---------- tray ---------- */
 function beep(){try{if(!SETTINGS.sound)return;const A=window.AudioContext||window.webkitAudioContext;const a=SCAN.ac||(SCAN.ac=new A());const o=a.createOscillator(),g=a.createGain();o.frequency.value=920;o.type='sine';g.gain.value=.05;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.07)}catch(e){}}
@@ -4905,7 +4703,6 @@ function addMany(items){
   snapshotValue(c);saveColl(c);return {n,before};
 }
 function changePrint(t,done){HGPrint.pick({name:t.card.name,id:t.card.id,finish:t.fin,confirm:'Use this version',title:'Choose the print of '+t.card.name,onDone:(card,fin)=>{t.card=card;t.pinned=true;t.fin=fin;t.key=card.id+'|'+fin;const d=SCAN.tray.find(x=>x!==t&&x.key===t.key);if(d){d.qty+=t.qty;SCAN.tray.splice(SCAN.tray.indexOf(t),1)}done()}})}
-function cardTileFlat(c){const src=cardImg(c,'small')||cardImg(c,'normal');return h('div',{class:'mtg',style:'cursor:pointer'},src?h('img',{src,alt:c.name,loading:'lazy'}):h('div',{class:'ph'},h('b',{},c.name)))}
 
 /* ---------- the scanner card ---------- */
 function scannerCard(){
@@ -6030,7 +5827,6 @@ window.paintLabTab=function(){
 })();
 
 /* ---------- shared bits ---------- */
-const t8n=x=>Number(x)||0;
 const t8pct=x=>Math.round(x*100)+'%';
 const t8kpi=(l,v,s,c)=>h('div',{class:'kpi',style:'padding:8px 10px'},h('span',{class:'l'},l),h('span',{class:'v',style:'font-size:20px;'+(c?'color:var(--'+c+')':'')},String(v)),s?h('span',{class:'s'},s):null);
 const t8open=name=>{try{showCard(name)}catch(e){const c=SF.peek(name);if(c)openCard(c)}};
@@ -6419,7 +6215,6 @@ const t9txt=c=>{if(!c)return'';const f=c.card_faces;return((c.oracle_text&&c.ora
 const t9ty=c=>String(c.type_line||(c.card_faces&&c.card_faces[0]&&c.card_faces[0].type_line)||'').toLowerCase();
 const t9cnt=(arr,f)=>arr.reduce((s,r)=>s+(f(r)?t9q(r):0),0);
 const t9heat=(v,max,col)=>`background:color-mix(in srgb,${col||'var(--cyan)'} ${Math.round(Math.min(1,max?v/max:0)*70)}%,transparent)`;
-const t9rng=(()=>{try{return typeof mulberry32==='function'?mulberry32:null}catch(e){return null}})();
 function t9seed(A){let h=2166136261;for(const r of A.rows){const s=r.card.name;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}}return h>>>0}
 function t9rand(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -8374,7 +8169,6 @@ function ktDayNum(day){const [y,m,d]=day.split('-').map(Number),[y0,m0,d0]=KT_ST
 function ktDayLabel(day){const [y,m,d]=day.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
 function ktAddDays(day,n){const [y,m,d]=day.split('-').map(Number);return ktDay(new Date(y,m-1,d+n))}
 function ktOnline(){try{return SETTINGS.online!==false&&navigator.onLine!==false}catch(e){return true}}
-const ktSleep=ms=>new Promise(r=>setTimeout(r,ms));
 function ktReduced(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
 /* a burst of confetti from an element */
 function ktBurst(el,n){if(ktReduced()||!el||!el.getBoundingClientRect)return;const r=el.getBoundingClientRect();const box=h('div',{class:'kt-burst','aria-hidden':'true',style:'left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px'});
@@ -9082,76 +8876,16 @@ const KT_GAMES={
 const TBL={view:'play',mode:'cmdr',timer:null,audio:null};
 const newPlayer=(i,life)=>({id:uid(),name:'Player '+(i+1),life,poison:0,energy:0,exp:0,cmd:{},commander:'',art:'',dead:false});
 function loadT(){const t=Store.get(K.table,null);if(t&&Array.isArray(t.players)&&t.players.length>=2)return t;return freshT(4)}
-function freshT(n,keep){const ps=Array.from({length:n},(_,i)=>{const p=newPlayer(i,40);if(keep&&keep[i]){p.name=keep[i].name;p.commander=keep[i].commander;p.art=keep[i].art}return p});return {n,players:ps,monarch:null,initiative:null,day:null,storm:0,turn:1,active:0,started:null,clocks:Object.fromEntries(ps.map(p=>[p.id,0])),running:false,last:0,firstShown:false,hist:[]}}
 let T=loadT();
 function saveT(){Store.set(K.table,Object.assign({},T,{hist:T.hist.slice(-60)}))}
 function snap(){T.hist.push(JSON.stringify({players:T.players,monarch:T.monarch,initiative:T.initiative,day:T.day,storm:T.storm,turn:T.turn,active:T.active}));if(T.hist.length>100)T.hist.shift()}
-function undo(){const s=T.hist.pop();if(!s){toast('Nothing to undo');return}Object.assign(T,JSON.parse(s));saveT();paintTable()}
 function checkDead(p){p.dead=p.life<=0||p.poison>=10||Object.values(p.cmd).some(v=>v>=21)}
 /* sound */
 function tone(f,d,type,vol){if(!SETTINGS.sound)return;try{if(!TBL.audio)TBL.audio=new (window.AudioContext||window.webkitAudioContext)();const a=TBL.audio,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=vol||0.05;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+d);o.stop(a.currentTime+d)}catch(e){}}
 function geiger(){if(!SETTINGS.sound)return;try{if(!TBL.audio)TBL.audio=new (window.AudioContext||window.webkitAudioContext)();const a=TBL.audio;for(let i=0;i<3;i++){const b=a.createBuffer(1,a.sampleRate*0.02,a.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.exp(-k/150);const s=a.createBufferSource();s.buffer=b;const g=a.createGain();g.gain.value=0.25;s.connect(g);g.connect(a.destination);s.start(a.currentTime+i*0.06+Math.random()*0.04)}}catch(e){}}
 
 function tableView(){const root=h('div',{class:'page',id:'tbl-root'});setTimeout(paintTable,0);return root}
-function tableLeave(){clearInterval(TBL.timer);TBL.timer=null}
-function paintTable(){
-  const root=$('#tbl-root');if(!root)return;root.innerHTML='';
-  root.append(pageHead('Table','Life, damage and game log','A shared screen for the pod: life totals, commander damage, counters, turn clocks and results.',[
-    seg([['play','Play'],['stats','Statistics']],TBL.view,v=>{TBL.view=v;paintTable()}),
-    seg([['cmdr','Commander'],['cx','Constructed 1v1']],TBL.mode,v=>{TBL.mode=v;paintTable()})]));
-  if(TBL.view==='stats'){root.append(statsView());return}
-  root.append(TBL.mode==='cmdr'?cmdrView():cxView());
-}
 function fmtClock(ms){const s=Math.floor(ms/1000),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')}
-function cmdrView(){
-  const wrap=h('div',{class:'stack'});
-  const bar=h('div',{class:'row'},
-    h('label',{class:'f',style:'flex-direction:row;align-items:center;gap:8px'},'Players',h('select',{id:'t-n',style:'width:70px',onchange:e=>{const n=Number(e.target.value);T=freshT(n,T.players);saveT();paintTable()}},...[2,3,4,5,6].map(n=>h('option',{value:n,selected:T.n===n},String(n))))),
-    h('button',{class:'btn',onclick:rollFirst},icon('dice'),'Random first player'),
-    h('button',{class:'btn',onclick:()=>{toggleClock()}},icon(T.running?'pause':'play'),T.running?'Pause clock':'Start clock'),
-    h('button',{class:'btn primary',onclick:nextTurn},'Next turn →'),
-    h('button',{class:'btn',onclick:undo},icon('undo'),'Undo'),
-    h('span',{class:'spacer'}),
-    h('button',{class:'btn',onclick:finishGame},icon('check'),'End game & save'),
-    h('button',{class:'btn danger',onclick:function(){confirmInline(this,'Reset all?',()=>{T=freshT(T.n,T.players);T.players.forEach(p=>{p.life=40});saveT();paintTable()})}},icon('flip'),'New game'));
-  const global=h('div',{class:'row'},
-    h('span',{class:'chip'},'Turn '+T.turn),
-    h('span',{class:'chip gold'},'Active: '+(T.players[T.active]&&T.players[T.active].name)),
-    globalToggle('Monarch',T.monarch,v=>{snap();T.monarch=v}),globalToggle('Initiative',T.initiative,v=>{snap();T.initiative=v}),
-    h('button',{class:'btn sm',onclick:()=>{snap();T.day=T.day===null?'day':T.day==='day'?'night':'day';saveT();paintTable()}},T.day?(T.day==='day'?'☀ Day':'☾ Night'):'Day / Night'),
-    h('span',{class:'chip'},'Storm ',h('button',{class:'btn sm ghost',onclick:()=>{T.storm=Math.max(0,T.storm-1);saveT();paintTable()}},'−'),String(T.storm),h('button',{class:'btn sm ghost',onclick:()=>{T.storm++;tone(520+T.storm*30,.12,'square');saveT();paintTable()}},'+')),
-    h('button',{class:'btn sm ghost',onclick:()=>{T.storm=0;saveT();paintTable()}},'Reset storm'));
-  const pod=h('div',{class:'pod',style:T.n===3?'':''});
-  T.players.forEach((p,i)=>pod.append(seatEl(p,i)));
-  wrap.append(bar,global,pod,h('div',{class:'hint'},'Top seats are rotated so players across the table read their own totals. Commander damage also reduces life. A player is marked out at 0 life, 10 poison or 21 commander damage from one source.'));
-  if(T.running&&!TBL.timer)TBL.timer=setInterval(tickClock,1000);
-  return wrap;
-}
-function globalToggle(label,current,set){const b=h('button',{class:'btn sm'+(current?' primary':''),onclick:()=>{if(current!==null&&current!==undefined){set(null);saveT();paintTable();return}
-  const d=dialog(label,h('div',{class:'stack'},...T.players.map((p,i)=>h('button',{class:'opt',onclick:()=>{set(p.id);saveT();paintTable();d.close()}},p.name))))}},label+(current?': '+(T.players.find(p=>p.id===current)||{name:'?'}).name:''));return b}
-function seatEl(p,i){
-  const n=T.n;const flip=n===2?i===0:(n===3?i<2:i<Math.ceil(n/2));
-  const el=h('section',{class:'seat'+(flip?' flip':'')+(T.active===i?' active':'')+(p.dead?' dead':''),style:(n===3&&i===2)||(n===5&&i===4)?'grid-column:1/-1':''});
-  if(p.art)el.append(h('div',{class:'art',style:`background-image:url("${p.art}")`}));
-  const name=h('input',{type:'text',value:p.name,'aria-label':'Player name',onchange:e=>{p.name=e.target.value||('Player '+(i+1));saveT();paintTable()}});
-  const cm=h('button',{class:'btn sm ghost',title:'Choose commander for artwork',onclick:()=>pickCommander(p)},p.commander?p.commander.split(',')[0]:'Commander…');
-  const dmgTotal=Object.values(p.cmd).reduce((s,v)=>s+v,0);
-  el.append(h('div',{class:'top'},name,cm,h('span',{class:'clock',id:'clk-'+p.id},fmtClock(T.clocks[p.id]||0)),T.monarch===p.id?h('span',{class:'chip gold',title:'Monarch'},'♛'):null,T.initiative===p.id?h('span',{class:'chip info',title:'Initiative'},'⚔'):null,p.dead?h('span',{class:'chip bad'},'Out'):null));
-  const bump=(d)=>{snap();p.life+=d;checkDead(p);tone(d>0?660:300,.12,'triangle');saveT();paintTable()};
-  el.append(h('div',{class:'life'},h('div',{class:'sm'},h('button',{onclick:()=>bump(-5),'aria-label':'Lose 5 life'},'−5')),h('button',{onclick:()=>bump(-1),'aria-label':'Lose 1 life'},'−'),h('b',{'aria-live':'polite'},String(p.life)),h('button',{onclick:()=>bump(1),'aria-label':'Gain 1 life'},'+'),h('div',{class:'sm'},h('button',{onclick:()=>bump(5),'aria-label':'Gain 5 life'},'+5'))));
-  const ctr=(label,key,max,snd)=>h('div',{class:'c'},label,h('button',{onclick:()=>{snap();p[key]=Math.max(0,p[key]-1);checkDead(p);saveT();paintTable()},'aria-label':label+' minus'},'−'),h('b',{style:p[key]>=max?'color:var(--bad)':''},String(p[key])),h('button',{onclick:()=>{snap();p[key]++;if(snd)snd();checkDead(p);saveT();paintTable()},'aria-label':label+' plus'},'+'));
-  el.append(h('div',{class:'ctr'},ctr('Poison','poison',10,()=>geiger()),ctr('Energy','energy',99,()=>tone(880,.08,'square')),ctr('Exp','exp',99,()=>tone(740,.1)),
-    h('button',{class:'btn sm',onclick:()=>cmdDamage(p,i)},'Commander damage'+(dmgTotal?' · '+dmgTotal:'')),
-    p.dead?h('button',{class:'btn sm',onclick:()=>{snap();p.life=Math.max(1,p.life);p.poison=Math.min(9,p.poison);p.cmd={};p.dead=false;saveT();paintTable()}},'Revive'):null));
-  return el;
-}
-function cmdDamage(p,i){
-  const opps=T.players.filter(o=>o.id!==p.id);
-  const body=h('div',{class:'stack'},h('div',{class:'hint'},'Damage dealt to '+p.name+' by each opponent\'s commander. Lethal at 21.'),...opps.map(o=>{const v=p.cmd[o.id]||0;
-    return h('div',{class:'row',style:'justify-content:space-between'},h('b',{},o.name,o.commander?h('span',{class:'dim'},' · '+o.commander.split(',')[0]):null),h('div',{class:'row',style:'flex-wrap:nowrap'},h('button',{class:'btn sm',onclick:()=>chg(o,-1)},'−'),h('b',{class:'num',style:'min-width:30px;text-align:center;'+(v>=21?'color:var(--bad)':'')},String(v)),h('button',{class:'btn sm',onclick:()=>chg(o,1)},'+'),h('button',{class:'btn sm',onclick:()=>chg(o,5)},'+5')))}));
-  const d=dialog('Commander damage to '+p.name,body);
-  function chg(o,delta){snap();const nv=Math.max(0,(p.cmd[o.id]||0)+delta);const real=nv-(p.cmd[o.id]||0);p.cmd[o.id]=nv;p.life-=real;checkDead(p);tone(220,.15,'sawtooth',.04);saveT();d.close();paintTable();cmdDamage(p,i)}
-}
 async function pickCommander(p){
   const inp=h('input',{type:'search',placeholder:'Commander name',value:p.commander});const out=h('div',{class:'stack'});
   const go=async()=>{out.innerHTML='<div class="row"><span class="spin"></span></div>';try{const c=await SF.named(inp.value);if(!c){out.innerHTML='<div class="hint">No card found.</div>';return}
@@ -9160,50 +8894,11 @@ async function pickCommander(p){
   const saved=loadDeckLib().filter(x=>x.commander);
   const d=dialog('Commander for '+p.name,h('div',{class:'stack'},h('div',{class:'row',style:'flex-wrap:nowrap'},inp,h('button',{class:'btn primary',onclick:go},'Find')),saved.length?h('div',{class:'stack'},h('div',{class:'hint'},'Or choose from your saved decks:'),h('div',{class:'pill-list'},saved.map(x=>h('button',{class:'chip',style:'cursor:pointer',onclick:()=>{inp.value=x.commander;go()}},x.commander)))):null,out));
 }
-function rollFirst(){
-  const alive=T.players;let n=0;const lbl=h('div',{style:'font:600 34px var(--f-display);text-align:center;padding:30px 10px'},'…');
-  const d=dialog('Random first player',h('div',{},lbl,h('div',{class:'hint',style:'text-align:center'},'Rolling')));
-  const steps=18+Math.floor(Math.random()*alive.length);let i=0;
-  const tick=()=>{const p=alive[i%alive.length];lbl.textContent=p.name;tone(300+(i%alive.length)*80,.06,'square',.03);i++;if(i<steps)setTimeout(tick,60+i*i*0.55);else{T.active=(i-1)%alive.length;T.turn=1;snap();saveT();lbl.style.color='var(--gold)';lbl.textContent=alive[T.active].name+' goes first';tone(880,.3,'triangle',.07);setTimeout(()=>{d.close();paintTable()},1400)}};tick();
-}
-function toggleClock(){T.running=!T.running;T.last=Date.now();if(T.running){if(!T.started)T.started=Date.now();if(!TBL.timer)TBL.timer=setInterval(tickClock,1000)}else{clearInterval(TBL.timer);TBL.timer=null}saveT();paintTable()}
-function tickClock(){if(!T.running)return;const now=Date.now();const p=T.players[T.active];if(p){T.clocks[p.id]=(T.clocks[p.id]||0)+(now-T.last)}T.last=now;const e=p&&$('#clk-'+p.id);if(e)e.textContent=fmtClock(T.clocks[p.id]);if(now%5===0)saveT()}
-function nextTurn(){tickClock();snap();let k=0;do{T.active=(T.active+1)%T.players.length;k++}while(T.players[T.active].dead&&k<T.players.length);if(T.active===firstAlive())T.turn++;T.last=Date.now();saveT();tone(520,.08,'triangle');paintTable()}
 function firstAlive(){return T.players.findIndex(p=>!p.dead)}
-function finishGame(){
-  const alive=T.players.filter(p=>!p.dead);
-  const d=dialog('Save game result',h('div',{class:'stack'},h('div',{class:'muted'},'Who won?'),...T.players.map(p=>h('button',{class:'opt'+(alive.length===1&&alive[0]===p?' right':''),onclick:()=>{save(p.name);d.close()}},h('b',{},p.name),h('span',{class:'dim'},p.commander?'  ·  '+p.commander:''),h('span',{class:'dim'},'  ·  '+p.life+' life'))),h('button',{class:'opt',onclick:()=>{save(null);d.close()}},'No winner / draw')));
-  function save(w){tickClock();const g=Store.get(K.games,[]);g.push({id:uid(),t:Date.now(),turns:T.turn,ms:Object.values(T.clocks).reduce((s,x)=>s+x,0),winner:w,players:T.players.map(p=>({name:p.name,commander:p.commander,life:p.life,out:p.dead}))});Store.set(K.games,g);toast('Game saved to Statistics');T=freshT(T.n,T.players);saveT();paintTable()}
-}
 /* Constructed */
 function loadCX(){const c=Store.get(K.cx,null);if(c)return c;return {players:[{name:'Player 1',deck:'',life:20,poison:0,mana:{W:0,U:0,B:0,R:0,G:0,C:0}},{name:'Player 2',deck:'',life:20,poison:0,mana:{W:0,U:0,B:0,R:0,G:0,C:0}}],active:0,turn:1,g:[0,0],hist:[]}}
 let CX=loadCX();const saveCX=()=>Store.set(K.cx,CX);
-function cxView(){
-  const wrap=h('div',{class:'stack'});
-  const bar=h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{CX.active=(CX.active+1)%2;if(CX.active===0)CX.turn++;saveCX();paintTable()}},'Next turn →'),h('span',{class:'chip'},'Turn '+CX.turn),h('span',{class:'chip gold'},CX.players[CX.active].name+' to play'),h('span',{class:'spacer'}),h('button',{class:'btn',onclick:()=>{CX.hist.length&&Object.assign(CX,JSON.parse(CX.hist.pop()));saveCX();paintTable()}},icon('undo'),'Undo'),h('button',{class:'btn danger',onclick:function(){confirmInline(this,'Reset life?',()=>{CX.players.forEach(p=>{p.life=20;p.poison=0;p.mana={W:0,U:0,B:0,R:0,G:0,C:0}});CX.turn=1;CX.active=0;saveCX();paintTable()})}},'Reset life'));
-  const hs=()=>{CX.hist.push(JSON.stringify({players:CX.players,active:CX.active,turn:CX.turn,g:CX.g}));if(CX.hist.length>60)CX.hist.shift()};
-  const seat=(p,i)=>h('section',{class:'seat'+(i===0?' flip':'')+(CX.active===i?' active':'')},
-    h('div',{class:'top'},h('input',{type:'text',value:p.name,'aria-label':'Player name',onchange:e=>{p.name=e.target.value||'Player '+(i+1);saveCX();paintTable()}}),h('input',{type:'text',value:p.deck,placeholder:'Deck name',style:'text-align:right;font:500 13px var(--f-body)','aria-label':'Deck',onchange:e=>{p.deck=e.target.value;saveCX()}}),h('span',{class:'chip'},'Games '+CX.g[i])),
-    h('div',{class:'life'},h('div',{class:'sm'},h('button',{onclick:()=>{hs();p.life-=5;saveCX();paintTable()}},'−5')),h('button',{onclick:()=>{hs();p.life--;tone(300,.1,'triangle');saveCX();paintTable()}},'−'),h('b',{},String(p.life)),h('button',{onclick:()=>{hs();p.life++;tone(660,.1,'triangle');saveCX();paintTable()}},'+'),h('div',{class:'sm'},h('button',{onclick:()=>{hs();p.life+=5;saveCX();paintTable()}},'+5'))),
-    h('div',{class:'ctr'},...['W','U','B','R','G','C'].map(k=>h('div',{class:'c'},h('span',{class:'pip '+k},k),h('button',{onclick:()=>{p.mana[k]=Math.max(0,p.mana[k]-1);saveCX();paintTable()}},'−'),h('b',{},String(p.mana[k])),h('button',{onclick:()=>{p.mana[k]++;saveCX();paintTable()}},'+'))),h('button',{class:'btn sm',onclick:()=>{p.mana={W:0,U:0,B:0,R:0,G:0,C:0};saveCX();paintTable()}},'Empty pool'),h('div',{class:'c'},'Poison',h('button',{onclick:()=>{p.poison=Math.max(0,p.poison-1);saveCX();paintTable()}},'−'),h('b',{},String(p.poison)),h('button',{onclick:()=>{p.poison++;geiger();saveCX();paintTable()}},'+'))));
-  const pod=h('div',{class:'pod',style:'grid-template-columns:minmax(0,1fr)'},seat(CX.players[0],0),seat(CX.players[1],1));
-  const rec=h('div',{class:'row'},h('span',{class:'muted'},'Record result:'),...CX.players.map((p,i)=>h('button',{class:'btn',onclick:()=>{const g=Store.get(K.cxg,[]);g.push({id:uid(),t:Date.now(),p1:CX.players[0].name,d1:CX.players[0].deck,p2:CX.players[1].name,d2:CX.players[1].deck,winner:p.name,wdeck:p.deck,turns:CX.turn});Store.set(K.cxg,g);CX.g[i]++;CX.players.forEach(q=>{q.life=20;q.poison=0;q.mana={W:0,U:0,B:0,R:0,G:0,C:0}});CX.turn=1;CX.active=0;saveCX();toast('Result saved');paintTable()}},p.name+' won')));
-  wrap.append(bar,pod,rec);return wrap;
-}
 /* Stats */
-function statsView(){
-  const g=Store.get(K.games,[]),cg=Store.get(K.cxg,[]);const wrap=h('div',{class:'stack'});
-  if(!g.length&&!cg.length)return h('div',{class:'empty'},h('h4',{},'No games recorded'),'Finish a game with End game & save and your results will build up here.');
-  const by={},cm={};
-  for(const x of g){for(const p of x.players){const k=p.name;by[k]=by[k]||{g:0,w:0};by[k].g++;if(x.winner===k)by[k].w++;if(p.commander){cm[p.commander]=cm[p.commander]||{g:0,w:0,pl:new Set()};cm[p.commander].g++;cm[p.commander].pl.add(k);if(x.winner===k)cm[p.commander].w++}}}
-  const rowT=(o)=>Object.entries(o).sort((a,b)=>b[1].w-a[1].w||b[1].g-a[1].g).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r num">${v.g}</td><td class="r num">${v.w}</td><td class="r num">${Math.round(v.w/v.g*100)}%</td></tr>`).join('');
-  const avgMs=g.length?g.reduce((s,x)=>s+x.ms,0)/g.length:0;const avgT=g.length?g.reduce((s,x)=>s+x.turns,0)/g.length:0;
-  wrap.append(h('div',{class:'grid g4'},card(null,h('div',{class:'kpi',style:'padding:0'},h('span',{class:'l'},'Commander games'),h('span',{class:'v'},String(g.length)))),card(null,h('div',{class:'kpi',style:'padding:0'},h('span',{class:'l'},'Average length'),h('span',{class:'v'},fmtClock(avgMs)),h('span',{class:'s'},'on the clocks'))),card(null,h('div',{class:'kpi',style:'padding:0'},h('span',{class:'l'},'Average turns'),h('span',{class:'v'},avgT.toFixed(1)))),card(null,h('div',{class:'kpi',style:'padding:0'},h('span',{class:'l'},'1v1 matches'),h('span',{class:'v'},String(cg.length))))));
-  wrap.append(h('div',{class:'grid g2'},card('Players',h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th>Player</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th></tr></thead><tbody>${rowT(by)}</tbody></table>`})),card('Commanders',h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th>Commander</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th></tr></thead><tbody>${rowT(cm)||'<tr><td colspan="4" class="dim">Choose commanders at the table to see these.</td></tr>'}</tbody></table>`}))));
-  if(cg.length){const d={};for(const x of cg){for(const [p,dk] of [[x.p1,x.d1],[x.p2,x.d2]]){const k=(dk||'Unnamed deck')+' ('+p+')';d[k]=d[k]||{g:0,w:0};d[k].g++;if(x.winner===p&&(x.wdeck||'')===(dk||''))d[k].w++}}wrap.append(card('Constructed decks',h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th>Deck</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th></tr></thead><tbody>${rowT(d)}</tbody></table>`})))}
-  wrap.append(card('Game log',h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th>Date</th><th>Winner</th><th>Players</th><th class="r">Turns</th><th class="r">Length</th></tr></thead><tbody>${g.slice().reverse().slice(0,30).map(x=>`<tr><td>${new Date(x.t).toLocaleDateString()}</td><td>${esc(x.winner||'—')}</td><td class="dim">${x.players.map(p=>esc(p.name)).join(', ')}</td><td class="r num">${x.turns}</td><td class="r num">${fmtClock(x.ms)}</td></tr>`).join('')}</tbody></table>`}),[h('button',{class:'btn sm',onclick:()=>{const rows=['date,winner,players,turns,seconds',...g.map(x=>[localDay(new Date(x.t)),'"'+(x.winner||'')+'"','"'+x.players.map(p=>p.name+(p.commander?' ('+p.commander+')':'')).join('; ')+'"',x.turns,Math.round(x.ms/1000)].join(','))];download('hidden-gibbon-games.csv',rows.join('\n'),'text/csv')}},icon('down'),'CSV'),h('button',{class:'btn sm danger',onclick:function(){confirmInline(this,'Erase all?',()=>{Store.set(K.games,[]);Store.set(K.cxg,[]);paintTable()})}},'Clear')]));
-  return wrap;
-}
 MODULES.table={render:tableView,leave:tableLeave};
 
 /* ===== Table v2: touch-first life tracker (overrides v1 play views) ===== */
@@ -9253,55 +8948,9 @@ function seatEl2(ctx,i){
   el.append(art,h('header',{class:'s2-top'},nameB,sub,badges),h('div',{class:'s2-zone'},zone(-1),zone(1),out,dl),h('footer',{class:'s2-foot'}));
   updateSeat(el,ctx,i);return el;
 }
-function updateSeat(el,ctx,i){
-  const p=ctx.players[i];const dead=ctx.dead(p);
-  el.classList.toggle('dead',!!dead);el.classList.toggle('active',ctx.active()===i);el.classList.toggle('flip',ctx.flipOf(i));
-  el.style.setProperty('--seat',p.color||SEAT_COLORS[i%6]);
-  const art=$('.s2-art',el);art.style.backgroundImage=p.art?`url("${p.art}")`:'';
-  const nb=$('.s2-name',el);nb.textContent=p.name;
-  $('.s2-sub',el).textContent=ctx.kind==='cx'?(p.deck||''):(p.commander?p.commander.split(',')[0]:'');
-  const out=$('.s2-life',el);out.textContent=String(p.life);out.classList.toggle('low',p.life<=10&&!dead);
-  const b=$('.s2-badges',el);b.innerHTML='';
-  if(ctx.kind==='cmdr'){if(T.monarch===p.id)b.append(h('span',{class:'chip gold',title:'Monarch'},'♛'));if(T.initiative===p.id)b.append(h('span',{class:'chip info',title:'Initiative'},'⚔'))}
-  if(dead)b.append(h('span',{class:'chip bad'},'Out'));
-  const f=$('.s2-foot',el);f.innerHTML='';
-  const pill=(l,v,cls)=>h('span',{class:'pill2 '+(cls||'')},l+' ',h('b',{},String(v)));
-  if(p.poison)f.append(pill('☠',p.poison,p.poison>=8?'bad':''));
-  if(p.energy)f.append(pill('⚡',p.energy));
-  if(p.exp)f.append(pill('✦',p.exp));
-  if(ctx.kind==='cmdr'){const mx=Math.max(0,...Object.values(p.cmd||{}));if(mx)f.append(pill('⚔ cmdr',mx,mx>=15?'bad':''))}
-  if(ctx.kind==='cx'){const m=p.mana||{};for(const k of ['W','U','B','R','G','C'])if(m[k])f.append(h('span',{class:'pill2'},h('span',{class:'pip '+k},k),' ',h('b',{},String(m[k]))))}
-  f.append(h('button',{class:'s2-more',onclick:()=>openSheet(ctx,i),'aria-label':'Counters and options for '+p.name},'⋯'));
-}
 function seatRefresh(ctx,i){const el=document.querySelector(`.seat2[data-i="${i}"]`);if(el)updateSeat(el,ctx,i)}
 function refreshAll(ctx){ctx.players.forEach((_,i)=>seatRefresh(ctx,i))}
 /* ---- bottom sheet ---- */
-function openSheet(ctx,i){
-  const p=ctx.players[i];const body=h('div',{class:'stack'});let d;
-  const upd=()=>{seatRefresh(ctx,i);ctx.save()};
-  const stepper=(label,get,set,opts)=>{opts=opts||{};const v=h('b',{class:'num s-v'},String(get()));const ch=n=>{ctx.snap();set(Math.max(0,get()+n));v.textContent=String(get());ctx.dead(p);if(opts.snd)opts.snd();buzz();upd()};
-    return h('div',{class:'stp'},h('span',{class:'l'},label),h('div',{class:'row',style:'flex-wrap:nowrap;gap:6px'},h('button',{class:'btn stpb',onclick:()=>ch(-1),'aria-label':label+' minus 1'},'−'),v,h('button',{class:'btn stpb',onclick:()=>ch(1),'aria-label':label+' plus 1'},'+'),opts.big?h('button',{class:'btn stpb',onclick:()=>ch(5),'aria-label':label+' plus 5'},'+5'):null))};
-  const nameIn=h('input',{type:'text',value:p.name,'aria-label':'Player name',onchange:e=>{p.name=e.target.value.trim()||'Player '+(i+1);upd()}});
-  const exact=h('input',{type:'number',inputmode:'numeric',value:p.life,'aria-label':'Set life total',style:'width:90px',onchange:e=>{const v=parseInt(e.target.value,10);if(!isNaN(v)){ctx.snap();p.life=v;ctx.dead(p);upd()}}});
-  body.append(h('div',{class:'grid g2'},h('label',{class:'f'},'Name',nameIn),h('label',{class:'f'},'Set life to',exact)));
-  body.append(h('div',{class:'swatches',role:'group','aria-label':'Seat colour'},SEAT_COLORS.map(c=>h('button',{class:'sw'+(p.color===c?' on':''),style:'background:'+c,'aria-label':'Colour '+c,onclick:e=>{p.color=c;$$('.sw',body).forEach(x=>x.classList.remove('on'));e.currentTarget.classList.add('on');upd()}}))));
-  const grid=h('div',{class:'grid g2'});
-  grid.append(stepper('Poison ☠',()=>p.poison||0,v=>{p.poison=v},{snd:geiger}));
-  if(ctx.kind==='cmdr'){grid.append(stepper('Energy ⚡',()=>p.energy||0,v=>{p.energy=v}),stepper('Experience ✦',()=>p.exp||0,v=>{p.exp=v}))}
-  body.append(grid);
-  if(ctx.kind==='cx'){body.append(h('div',{class:'hint'},'Mana pool'),h('div',{class:'grid g3'},['W','U','B','R','G','C'].map(k=>stepper(k,()=>p.mana[k],v=>{p.mana[k]=v}))),h('button',{class:'btn sm',onclick:()=>{p.mana={W:0,U:0,B:0,R:0,G:0,C:0};upd();d.close()}},'Empty pool'),
-    h('label',{class:'f'},'Deck name',h('input',{type:'text',value:p.deck||'',onchange:e=>{p.deck=e.target.value;upd()}})))}
-  if(ctx.kind==='cmdr'){
-    body.append(h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{d.close();pickCommander(p)}},p.commander?'Change commander ('+p.commander.split(',')[0]+')':'Choose commander')));
-    const opps=T.players.filter(o=>o.id!==p.id);
-    body.append(h('div',{class:'hint'},'Commander damage taken. Each point also lowers life. 21 from one commander is lethal.'));
-    for(const o of opps){const get=()=>p.cmd[o.id]||0;const v=h('b',{class:'num s-v'},String(get()));
-      const chg=n=>{const nv=Math.max(0,get()+n),real=nv-get();ctx.snap();p.cmd[o.id]=nv;p.life-=real;ctx.dead(p);exact.value=p.life;v.textContent=String(nv);v.style.color=nv>=21?'var(--bad)':'';tone(220,.12,'sawtooth',.04);buzz(12);upd()};
-      body.append(h('div',{class:'stp'},h('span',{class:'l',style:'color:'+o.color},'From '+o.name+(o.commander?' ('+o.commander.split(',')[0]+')':'')),h('div',{class:'row',style:'flex-wrap:nowrap;gap:6px'},h('button',{class:'btn stpb',onclick:()=>chg(-1),'aria-label':'Commander damage from '+o.name+' minus 1'},'−'),v,h('button',{class:'btn stpb',onclick:()=>chg(1),'aria-label':'Commander damage from '+o.name+' plus 1'},'+'),h('button',{class:'btn stpb',onclick:()=>chg(5)},'+5'))))}
-  }
-  if(p.dead)body.append(h('button',{class:'btn',onclick:()=>{ctx.snap();p.life=Math.max(1,p.life);p.poison=Math.min(9,p.poison||0);p.cmd={};p.dead=false;upd();d.close()}},'Revive '+p.name));
-  d=dialog(p.name,body);d.classList.add('sheet');return d;
-}
 /* ---- pod renderer ---- */
 function layoutOf(n){const o=(T.opts||{}).layout;return o==='auto'?(innerWidth>=700?'facing':'upright'):o}
 function renderPod(ctx,n,layout){
@@ -9317,11 +8966,6 @@ function renderPod(ctx,n,layout){
   return pod;
 }
 function fitSides(pod){$$('.cell',pod).forEach(c=>{const s=c.firstChild;const w=c.clientWidth,hh=c.clientHeight;if(!w||!hh)return;const r=Number(c.dataset.rot);s.style.cssText+=`;position:absolute;width:${hh}px;height:${w}px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${r}deg)`})}
-function statusLine(){
-  const act=T.players[T.active];
-  return h('div',{class:'row',id:'t-status',style:'gap:6px'},h('span',{class:'chip'},'Turn '+T.turn),act?h('span',{class:'chip gold'},act.name+(T.running?' · '+fmtClock(T.clocks[act.id]||0):'')):null,
-    T.monarch?h('span',{class:'chip gold'},'♛ '+(T.players.find(p=>p.id===T.monarch)||{name:'?'}).name):null,T.initiative?h('span',{class:'chip info'},'⚔ '+(T.players.find(p=>p.id===T.initiative)||{name:'?'}).name):null,T.day?h('span',{class:'chip'},T.day==='day'?'☀ Day':'☾ Night'):null,T.storm?h('span',{class:'chip'},'Storm '+T.storm):null);
-}
 function paintTable(){
   const root=$('#tbl-root');if(!root)return;root.innerHTML='';root.classList.add('tbl-page');TBL.live=true;if(T.opts&&T.opts.wake&&TBL.view!=='stats')wakeOn();
   root.append(pageHead('Table','Life, damage and game log','Tap the left or right half of a life total. Hold to repeat. Open the ⋯ on a seat for counters and commander damage.',[
@@ -9331,46 +8975,9 @@ function paintTable(){
   root.append(TBL.mode==='cmdr'?cmdrView():cxView());
 }
 const tbtn=(ic,label,fn,cls)=>h('button',{class:'btn tb '+(cls||''),onclick:fn,'aria-label':label,title:label},icon(ic),h('span',{class:'tl'},label));
-function cmdrView(){
-  ensureT();const ctx=makeCtx('cmdr');const wrap=h('div',{class:'stack tblwrap'});
-  const bar=h('div',{class:'tbar'},
-    h('button',{class:'btn primary tb next',onclick:nextTurn},'Next turn ',icon('play')),
-    tbtn('undo','Undo',undo),tbtn(T.running?'pause':'play',T.running?'Pause clock':'Start clock',toggleClock),
-    tbtn('dice','Dice, coin & first player',diceDialog),tbtn('chart','Life timeline',timelineDialog),tbtn('layers','Monarch, initiative, storm',effectsDialog),
-    tbtn('expand','Full screen',toggleFull),tbtn('gear','Game setup',setupDialog),tbtn('check','End game and save',finishGame,'ghost'));
-  wrap.append(statusLine(),renderPod(ctx,T.n,layoutOf(T.n)),bar);
-  if(T.running&&!TBL.timer)TBL.timer=setInterval(tickClock,1000);
-  return wrap;
-}
 function tickClock(){if(!T.running)return;const now=Date.now();const p=T.players[T.active];if(p){T.clocks[p.id]=(T.clocks[p.id]||0)+(now-T.last)}T.last=now;const s=$('#t-status');if(s&&p){const c=s.children[1];if(c)c.textContent=p.name+' · '+fmtClock(T.clocks[p.id])}saveT()}
-function nextTurn(){tickClock();snap();let k=0;do{T.active=(T.active+1)%T.players.length;k++}while(T.players[T.active].dead&&k<T.players.length);if(T.active===firstAlive()){T.turn++;T.turnLife.push(T.players.map(p=>p.life))}T.last=Date.now();saveT();tone(520,.08,'triangle');buzz(15);const ctx=makeCtx('cmdr');refreshAll(ctx);const st=$('#t-status');if(st)st.replaceWith(statusLine())}
 function toggleClock(){T.running=!T.running;T.last=Date.now();if(T.running){if(!T.started)T.started=Date.now();if(!TBL.timer)TBL.timer=setInterval(tickClock,1000)}else{clearInterval(TBL.timer);TBL.timer=null}saveT();paintTable()}
-function undo(){const s=T.hist.pop();if(!s){toast('Nothing to undo');return}const o=JSON.parse(s);Object.assign(T,o);saveT();const ctx=makeCtx('cmdr');refreshAll(ctx);const st=$('#t-status');if(st)st.replaceWith(statusLine())}
 /* ---- dialogs ---- */
-function setupDialog(){
-  let n=T.n,start=T.opts.start,layout=T.opts.layout;const names=T.players.map(p=>p.name);const box=h('div',{class:'stack'});
-  const paint=()=>{box.innerHTML='';
-    box.append(h('div',{class:'f'},h('span',{},'Players'),seg([2,3,4,5,6].map(x=>[x,String(x)]),n,v=>{n=Number(v);paint()})),
-      h('div',{class:'f'},h('span',{},'Starting life'),h('div',{class:'row'},seg([20,25,30,40].map(x=>[x,String(x)]),[20,25,30,40].includes(start)?start:-1,v=>{start=Number(v);paint()}),h('input',{type:'number',inputmode:'numeric',value:start,style:'width:84px','aria-label':'Custom starting life',onchange:e=>{start=Math.max(1,parseInt(e.target.value,10)||40)}}))),
-      h('div',{class:'f'},h('span',{},'Seat layout'),seg([['auto','Auto'],['upright','All upright'],['facing','Facing (phones/tablets across a table)'],['sides','Around a flat tablet']],layout,v=>{layout=v})),
-      h('div',{class:'hint'},'Auto uses upright seats on phones and facing seats on tablets and laptops. "Around a flat tablet" rotates seats 90° toward the two long edges.'),
-      h('div',{class:'grid g2'},Array.from({length:n},(_,i)=>h('label',{class:'f'},'Player '+(i+1),h('input',{type:'text',value:names[i]||'Player '+(i+1),'data-pn':i,oninput:e=>{names[i]=e.target.value}})))),
-      h('div',{class:'row'},h('button',{class:'btn primary',onclick:()=>go(true)},'Start game and pick first player'),h('button',{class:'btn',onclick:()=>go(false)},'Start game')))};
-  const d=dialog('Game setup',box);
-  function go(roll){const keep=Array.from({length:n},(_,i)=>{const o=T.players[i]||{};return {name:(names[i]||'').trim()||'Player '+(i+1),commander:o.commander,art:o.art,color:o.color}});
-    T=freshT(n,keep,{start,opts:{layout,start}});T.opts.layout=layout;T.opts.start=start;saveT();d.close();paintTable();if(roll)setTimeout(rollFirst,200)}
-  paint();
-}
-function effectsDialog(){
-  const box=h('div',{class:'stack'});
-  const paint=()=>{box.innerHTML='';
-    const pick=(label,key)=>h('div',{class:'f'},h('span',{},label),h('div',{class:'pill-list'},h('button',{class:'chip'+(T[key]===null?' gold':''),style:'cursor:pointer',onclick:()=>{snap();T[key]=null;saveT();refreshAll(makeCtx('cmdr'));paint()}},'Nobody'),T.players.map(p=>h('button',{class:'chip'+(T[key]===p.id?' gold':''),style:'cursor:pointer',onclick:()=>{snap();T[key]=p.id;saveT();refreshAll(makeCtx('cmdr'));paint()}},p.name))));
-    box.append(pick('Monarch ♛','monarch'),pick('Initiative ⚔','initiative'),
-      h('div',{class:'f'},h('span',{},'Day / night'),seg([[ '','Off'],['day','☀ Day'],['night','☾ Night']],T.day||'',v=>{snap();T.day=v||null;saveT()})),
-      h('div',{class:'f'},h('span',{},'Storm count'),h('div',{class:'row'},h('button',{class:'btn stpb',onclick:()=>{T.storm=Math.max(0,T.storm-1);saveT();paint()}},'−'),h('b',{class:'num s-v'},String(T.storm)),h('button',{class:'btn stpb',onclick:()=>{T.storm++;tone(520+T.storm*30,.12,'square');saveT();paint()}},'+'),h('button',{class:'btn sm',onclick:()=>{T.storm=0;saveT();paint()}},'Reset'))),
-      h('div',{class:'row'},h('label',{class:'row'},h('input',{type:'checkbox',checked:T.opts.haptic,onchange:e=>{T.opts.haptic=e.target.checked;saveT()}}),'Vibrate on taps (if supported)'),h('label',{class:'row'},h('input',{type:'checkbox',checked:T.opts.wake,onchange:e=>{T.opts.wake=e.target.checked;saveT();e.target.checked?wakeOn():wakeOff()}}),'Keep screen awake')))};
-  const d=dialog('Table effects',box);d.addEventListener('close',()=>{const st=$('#t-status');if(st)st.replaceWith(statusLine())});paint();
-}
 function diceDialog(){
   const out=h('div',{class:'dieout',role:'status','aria-live':'polite'},'—');const hist=h('div',{class:'hint'});
   const roll=(sides,label)=>{const v=1+Math.floor(Math.random()*sides);out.textContent=String(v);out.classList.remove('pop');void out.offsetWidth;out.classList.add('pop');hist.textContent=label+' → '+v;tone(300+v*20,.08,'square',.03);buzz(12)};
@@ -9387,11 +8994,6 @@ function timelineDialog(){
   const series=T.players.map((p,i)=>({values:rows.map(r=>r[i]),color:p.color}));
   const mx=Math.max(...rows.flat(),T.opts.start);const mn=Math.min(0,...rows.flat());
   dialog('Life timeline',h('div',{class:'stack'},h('div',{html:lineSVG(series,{ymax:mx,ymin:mn,xlabels:rows.map((_,i)=>i===rows.length-1?'Now':'T'+i),label:'Life totals by turn'})}),h('div',{class:'legend'},...T.players.map(p=>h('span',{},h('i',{style:'background:'+p.color}),p.name)))));
-}
-function finishGame(){
-  const alive=T.players.filter(p=>!p.dead);
-  const d=dialog('Save game result',h('div',{class:'stack'},h('div',{class:'muted'},'Who won?'),...T.players.map(p=>h('button',{class:'opt'+(alive.length===1&&alive[0]===p?' right':''),onclick:()=>{save(p.name);d.close()}},h('b',{},p.name),h('span',{class:'dim'},p.commander?'  ·  '+p.commander:''),h('span',{class:'dim'},'  ·  '+p.life+' life'))),h('button',{class:'opt',onclick:()=>{save(null);d.close()}},'No winner / draw')));
-  function save(w){tickClock();const g=Store.get(K.games,[]);const tl=T.turnLife.concat([T.players.map(p=>p.life)]);g.push({id:uid(),t:Date.now(),turns:T.turn,ms:Object.values(T.clocks).reduce((s,x)=>s+x,0),winner:w,start:T.opts.start,players:T.players.map(p=>({name:p.name,commander:p.commander,life:p.life,out:p.dead,color:p.color})),life:tl});Store.set(K.games,g);toast('Game saved to Statistics');T=freshT(T.n,T.players,{start:T.opts.start,opts:T.opts});saveT();paintTable()}
 }
 /* ---- Constructed 1v1 ---- */
 function cxView(){
@@ -9689,14 +9291,6 @@ rollFirst=function(){
 const RL={sec:'walk',walk:0,stack:{s:0,i:0},layer:{s:0,i:0},combat:0,q:'',kw:'',quiz:{i:0,score:0,done:false,picked:null,order:null},cq:'',pq:'',rq:''};
 const RULE_SECS=[['walk','Turn walkthrough'],['phases','Phases & steps'],['stack','The stack'],['layers','Layers'],['combat','Combat cases'],['kw','Keywords'],['cmd','Commander rules'],['policy','Tournament policy'],['resolve','Dispute resolver'],['quiz','Judge quiz'],['oracle','Oracle lookup']];
 function rulesView(){const root=h('div',{class:'page',id:'rl-root'});setTimeout(paintRules,0);return root}
-function paintRules(){
-  const root=$('#rl-root');if(!root)return;root.innerHTML='';
-  root.append(pageHead('Rules','Rules companion','Interactive walkthroughs, keyword explanations, Commander rules, tournament policy and a judge quiz. Rule numbers refer to the Comprehensive Rules.'));
-  const nav=h('nav',{class:'subnav',role:'tablist','aria-label':'Rules sections'},...RULE_SECS.map(([k,l])=>h('button',{role:'tab','aria-selected':String(RL.sec===k),onclick:()=>{RL.sec=k;paintRules()}},l)));
-  const body=h('div',{class:'stack',id:'rl-body'});
-  root.append(h('div',{class:'rules-layout'},nav,body));
-  body.append(({walk:rWalk,phases:rPhases,stack:rStack,layers:rLayers,combat:rCombat,kw:rKw,cmd:rCmd,policy:rPolicy,resolve:rResolve,quiz:rQuiz,oracle:rOracle}[RL.sec])());
-}
 const cardChip=(c)=>`<div class="step" style="padding:8px 10px"><div class="step h" style="border:0;padding:0"><b style="font:600 13px var(--f-display)">${esc(c[0])}</b></div><div class="hint">${esc(c[1])}</div></div>`;
 function stepper(total,idx,set,label){return h('div',{class:'row'},h('button',{class:'btn sm',disabled:idx<=0,onclick:()=>set(idx-1)},'← Back'),h('span',{class:'chip'},(label||'Step')+' '+(idx+1)+' of '+total),h('button',{class:'btn sm primary',disabled:idx>=total-1,onclick:()=>set(idx+1)},'Next →'),h('button',{class:'btn sm ghost',onclick:()=>set(0)},'Restart'))}
 function rWalk(){const S=RULES.turnWalkSteps;const i=RL.walk;const s=S[i];
@@ -10295,7 +9889,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.22.0';
+const HG_VERSION='6.23.0';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
@@ -11053,90 +10647,6 @@ function docUnits(A){
   return u;
 }
 function docCiText(ci){return ci.length?ci.join(''):'colorless'}
-function docScore(u,st,A){
-  const r=u.row,t=r.tags,why=[],pros=[];let s=0;
-  const cmdName=(A.commanders||[]).map(c=>c.name).join(' + ');
-  /* hard problems first: these cannot stay */
-  if(u.extra){return {s:-100,hard:'dup',why:['This is copy '+(u.copy+1)+' of '+u.name+'. Commander is a singleton format, so only one copy is allowed.'],pros:[]}}
-  const lg=u.card.legalities&&u.card.legalities.commander;
-  if(lg==='banned')return {s:-100,hard:'ban',why:[u.name+' is banned in Commander.'],pros:[]};
-  if(lg==='not_legal')return {s:-100,hard:'ban',why:[u.name+' is not legal in Commander.'],pros:[]};
-  if(A.commanders&&A.commanders.length){const out=(u.card.color_identity||[]).filter(k=>!A.ci.includes(k));
-    if(out.length)return {s:-100,hard:'ci',why:['Its color identity ('+docCiText(u.card.color_identity||[])+') is outside '+cmdName+'\u2019s ('+docCiText(A.ci)+'), so it cannot be in this deck.'],pros:[]}}
-  if(r.isLand){
-    const rec=Math.round(A.recLands||36),lc=st.lands;
-    const prod=(u.card.produced_mana||[]).filter(x=>'WUBRG'.includes(x));
-    const text=(u.card.oracle_text||'').toLowerCase();
-    const tapped=/enters (the battlefield )?tapped/.test(text)&&!/unless|if you control|you may pay/.test(text);
-    const utility=!u.basic&&/\{t\}|sacrifice|search|draw|create|destroy|target/.test(text.replace(/\{t\}: add[^.]*\./g,''));
-    const fixes=prod.length>=2;
-    if(lc<=rec){return {s:30+(fixes?2:0)+(utility?2:0),why:[],pros:['Your '+lc+' lands are already at the number this curve wants (about '+rec+').']}}
-    s=3+(fixes?2.5:0)+(utility?2.5:0)-(tapped?1.2:0);
-    why.push('You are running '+lc+' lands and this curve and ramp suite want about '+rec+'.');
-    if(u.basic){
-      const c=prod[0];
-      if(c){const have=st.src[c]||0,tot=Object.values(st.src).reduce((a,b)=>a+b,0)||1,need=(st.pip[c]||0)/(Object.values(st.pip).reduce((a,b)=>a+b,0)||1);
-        const share=have/tot;s+=(need-share)*10;
-        why.push(have+' of your '+tot+' colored sources make '+c+', which is '+Math.round(share*100)+'%, while '+Math.round(need*100)+'% of your color symbols are '+c+(share>need?'. You have more '+c+' than the spells ask for.':'.'))}
-      pros.push('A basic land: it taps for mana and nothing else, so cutting it loses one mana source.');
-    }else{
-      if(tapped)why.push('It enters tapped, which slows a deck that already has plenty of lands.');
-      if(!fixes&&!utility)why.push('It makes one color and has no extra ability.');
-      if(fixes)pros.push('It fixes colors ('+prod.join('/')+').');if(utility)pros.push('It has an ability beyond making mana.');
-    }
-    s-=u.cmc*0; return {s,why,pros};
-  }
-  /* spells */
-  const groups=DOC_GROUPS.filter(g=>g.tags.some(x=>t.has(x)));
-  let roleVal=0;
-  for(const g of groups){
-    const c=st.grp[g.id]||0;
-    if(c>g.cap){roleVal+=0.9;why.push('You run '+c+' '+g.label+' cards, and about '+g.cap+' is plenty. This is one of the weaker ones'+(r.cmc>=4?' and it costs '+r.cmc:'')+'.')}
-    else{roleVal+=2.2;if(c<=g.min&&g.min>0){roleVal+=1.5;pros.push('You only have '+c+' '+g.label+' cards, so each one counts.')}else pros.push('It is one of your '+c+' '+g.label+' cards (healthy range is about '+g.min+' to '+g.cap+').')}
-  }
-  s+=Math.min(roleVal,4.4);
-  const syn=Math.min(r.syn||0,5);s+=syn*1.6;
-  const topThemes=(A.themeRank||[]).slice(0,2).map(x=>{const th=(typeof THEMES!=='undefined')&&THEMES.find(y=>y.id===x.id);return th?th.name||th.label||x.id:x.id}).filter(Boolean);
-  const matchesCmd=A.cmdThemes&&(r.synThemes||[]).some(x=>A.cmdThemes[x]);
-  if(matchesCmd){s+=1.2;pros.push('It lines up with '+cmdName+'\u2019s plan.')}
-  if((r.synThemes||[]).length&&!matchesCmd)pros.push('It feeds the '+r.synThemes.slice(0,2).join(' and ')+' theme.');
-  if(!(r.synThemes||[]).length&&!groups.length){
-    s-=3;why.push('It does not feed or pay off any theme in this deck'+(topThemes.length?' (your strongest are '+topThemes.join(' and ')+')':'')+' and does not fill a core role like ramp, draw or removal.');
-  }else if(!(r.synThemes||[]).length&&syn===0&&groups.length===0){s-=1}
-  else if(!(r.synThemes||[]).length&&groups.length&&roleVal<=1.8){why.push('Beyond that one role it does not connect with the rest of the deck.')}
-  if(A.combo8&&A.combo8.pieceSet&&A.combo8.pieceSet.has(((window.HGP&&window.HGP.NZ)?window.HGP.NZ(u.name):norm(u.name)))){s+=3;pros.push('It is a piece of a combo this list can assemble.')}
-  if(r.gc){const g=st.gc;if(g>3){s-=0.8;why.push('It is a Game Changer, and this list runs '+g+'. Bracket 3 allows up to 3, so each one pushes the deck up a bracket.')}else{s+=1;pros.push('It is a Game Changer, so it is also a strong card.')}}
-  const pw=r.pw&&typeof r.pw.score==='number'?r.pw.score:null;
-  if(pw!==null){s+=pw*0.35;if(pw>0&&pw<3.5)why.push('Its power rating is low ('+pw.toFixed(1)+' out of 10) for what it does.')}
-  if(r.cmc>=6&&!t.has('finisher')){s-=1.5;why.push('It costs '+r.cmc+' and is not a finisher'+(st.n6>5?'; you already run '+st.n6+' cards that cost 6 or more.':'.'))}
-  else if(r.cmc>=4&&t.has('other')&&!(r.synThemes||[]).length){s-=1.5;why.push('At '+r.cmc+' mana it is expensive for a card with no clear job.')}
-  if(!why.length)why.push('Nothing here is wrong, but it is the least necessary card left. Everything else in the deck does more for its slot.');
-  s-=r.cmc*0.01;
-  return {s,why,pros};
-}
-function docState(units,A){
-  const st={lands:0,grp:{},src:{},pip:{},n6:0,gc:0};
-  for(const u of units){const r=u.row;
-    if(r.isLand){st.lands++;for(const c of (u.card.produced_mana||[]))if('WUBRG'.includes(c))st.src[c]=(st.src[c]||0)+1;continue}
-    for(const g of DOC_GROUPS)if(g.tags.some(x=>r.tags.has(x)))st.grp[g.id]=(st.grp[g.id]||0)+1;
-    if(r.cmc>=6)st.n6++;if(r.gc)st.gc++;
-    const mc=u.card.mana_cost||'';for(const m of mc.matchAll(/\{([WUBRG])\}|\{([WUBRG])\/[WUBRG2P]\}/g)){const c=m[1]||m[2];st.pip[c]=(st.pip[c]||0)+1}
-  }
-  return st}
-function docPlan(A,kept){
-  const total=A.total,need=total-100;
-  let units=docUnits(A);
-  const cmdCount=A.rows.filter(r=>r.section==='commander').reduce((s,r)=>s+r.qty,0);
-  const cuts=[];
-  for(let step=0;step<Math.max(0,need);step++){
-    const st=docState(units,A);let best=null;
-    for(const u of units){if(kept.has(u.key))continue;const sc=docScore(u,st,A);if(!best||sc.s<best.sc.s)best={u,sc}}
-    if(!best)break;
-    cuts.push({u:best.u,score:best.sc.s,hard:best.sc.hard||null,why:best.sc.why,pros:best.sc.pros});
-    units=units.filter(x=>x!==best.u);
-  }
-  return {need,total,cuts,left:units,cmdCount};
-}
 function docFinalText(plan){
   const cutBy=new Map();for(const c of plan.cuts)cutBy.set(c.u.name,(cutBy.get(c.u.name)||0)+1);
   const out=[];const cm=DOC.entries.filter(e=>e.section==='commander');
@@ -11146,18 +10656,6 @@ function docFinalText(plan){
   return out.join('\n')}
 function docImg(card,w){const s=card.image_uris||(card.card_faces&&card.card_faces[0]&&card.card_faces[0].image_uris)||(card.img)||{};const u=s.small||s.normal||'';return u?h('img',{src:u,alt:card.name,loading:'lazy',style:'width:'+w+'px;border-radius:6px;flex:none',onerror:e=>{e.target.style.display='none'}}):null}
 
-function docCutCard(c,i){
-  const hard=c.hard;
-  const why=h('ul',{class:'doc-why'},c.why.map(x=>h('li',{},x)));
-  const pros=c.pros.length?h('div',{class:'hint'},h('b',{},'What you give up: '),c.pros.join(' ')):null;
-  const keep=hard?h('span',{class:'chip bad',title:'This card cannot be in a legal Commander deck'},hard==='dup'?'Required cut':'Illegal, required cut')
-    :h('button',{class:'btn sm',type:'button',onclick:()=>{DOC.kept.add(c.u.key);docPaint(true,c.u.name)}},'Keep this card anyway');
-  return h('div',{class:'card doc-cut'+(hard?' hard':'')},h('div',{class:'body',style:'display:flex;gap:12px;align-items:flex-start'},
-    docImg(c.u.card,84),
-    h('div',{class:'stack',style:'gap:6px;min-width:0;flex:1'},
-      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},h('b',{style:'font-size:16px'},(i+1)+'. Cut '+c.u.name+(c.u.basic&&c.u.of>1?' (1 of '+c.u.of+')':'')),h('span',{class:'chip'},c.u.row.isLand?'Land':(c.u.card.type_line||'').split('\u2014')[0].trim()),c.u.row.cmc?h('span',{class:'chip'},'MV '+c.u.row.cmc):null),
-      why,pros,c.imp?h('div',{class:'hint'},h('b',{},'Alone, cutting it changes: '),c.imp):null,h('div',{class:'row'},keep))));
-}
 function docKeptList(){
   const names=[...DOC.kept];if(!names.length)return null;
   return h('div',{class:'card'},h('div',{class:'body stack'},h('b',{},'Cards you chose to keep'),
@@ -11172,7 +10670,6 @@ function docAfterA(A,left){
     return A_.analyze(rs,{data:window.HG_DATA,format:'Commander'})}catch(e){return null}}
 function docRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const DOC_SIM={key:'',res:null,busy:false};
-function docKeyOf(plan){return DOC.text.length+':'+plan.cuts.map(c=>c.u.key).join('|')}
 function docImpacts(A,plan){
   try{for(const c of plan.cuts){const key='imp'+c.u.key;if(c.u.row.__imp===undefined||c.u.row.__impN!==A.total){}
     const rs=[];for(const r of A.rows){const q=r.section==='commander'?1:(r===c.u.row?r.qty-1:r.qty);if(q>0)rs.push({name:r.card.name,qty:q,section:r.section,card:r.card})}
@@ -11230,41 +10727,6 @@ function docCompareCard(A,B,plan){
   return card('What the cuts change, in numbers',box)}
 
 let docBody=null;
-function docPaint(keepScroll,keptName){
-  if(!docBody)return;const y=window.scrollY;docBody.innerHTML='';
-  if(DOC.busy){docBody.append(h('div',{class:'row'},h('span',{class:'spin'}),h('span',{},'Looking up every card and examining the deck…')));return}
-  if(DOC.err)docBody.append(h('div',{class:'finding'},h('i',{class:'sev bad'}),h('div',{},DOC.err)));
-  const A=DOC.A;if(!A)return;
-  const plan=docPlan(A,DOC.kept);
-  if(DOC.missing.length)docBody.append(h('div',{class:'finding'},h('i',{class:'sev warn'}),h('div',{},'Could not find: '+DOC.missing.slice(0,8).join(', ')+(DOC.missing.length>8?'…':'')+'. These were left out of the count, so check the spelling.')));
-  if(plan.need<=0){
-    docBody.append(card('This list is at '+plan.total+' cards',h('div',{class:'stack'},h('p',{class:'muted'},plan.need===0?'That is exactly 100, so there is nothing to cut.':'That is '+(100-plan.total)+' short of 100. The Doctor is for lists over 100; Deck Lab will suggest additions.'),h('button',{class:'btn',onclick:()=>{LAB.text=DOC.text;LAB.commander=DOC.commander;go('lab');setTimeout(()=>labAnalyze(),60)}},'Open in Deck Lab'))));return}
-  const left=plan.left;const kept=DOC.kept.size;
-  docImpacts(A,plan);
-  /* before and after, so the cuts are not a leap of faith */
-  const after=docAfterA(A,left);
-  const sum=h('div',{class:'row',style:'gap:10px;flex-wrap:wrap'},
-    h('span',{class:'chip gold'},plan.total+' cards pasted, cut '+plan.need),
-    after?h('span',{class:'chip'},'Power '+A.power+' \u2192 '+after.power):null,
-    after?h('span',{class:'chip'},'Bracket '+A.bracket.suggested+' \u2192 '+after.bracket.suggested):null,
-    after?h('span',{class:'chip'},'Lands '+A.landCount+' \u2192 '+after.landCount):null,
-    after?h('span',{class:'chip'},'Avg MV '+(+(A.avgCmc||A.avgMV||0)).toFixed(2)+' \u2192 '+(+(after.avgCmc||after.avgMV||0)).toFixed(2)):null);
-  docBody.append(card('Diagnosis for '+DOC.commander+(DOC.commander2?' + '+DOC.commander2:''),h('div',{class:'stack'},
-    h('p',{class:'muted',style:'margin:0'},'To reach 100 you need to cut '+docPlural(plan.need,'card')+'. They are listed from the first cut to the last. If you want to keep one, press Keep this card anyway and the Doctor will recommend the next-weakest card in its place.'),sum)));
-  if(after)docBody.append(docCompareCard(A,after,plan));
-  const kl=docKeptList();if(kl)docBody.append(kl);
-  docBody.append(h('div',{class:'stack'},plan.cuts.map((c,i)=>docCutCard(c,i))));
-  const finalText=docFinalText(plan);
-  docBody.append(card('Your 100',h('div',{class:'stack'},
-    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-      h('button',{class:'btn primary',type:'button',onclick:async b=>{try{await navigator.clipboard.writeText(finalText);toast('Copied the final 100-card list.')}catch(e){ta.select();toast('Select the list below and copy it.',true)}}},'Copy final 100'),
-      h('button',{class:'btn',type:'button',onclick:async()=>{const t=plan.cuts.map(c=>'1 '+c.u.name).join('\n');try{await navigator.clipboard.writeText(t);toast('Copied the cut list.')}catch(e){toast('Could not copy.',true)}}},'Copy the cut list'),
-      h('button',{class:'btn',type:'button',onclick:()=>{LAB.text=finalText;LAB.commander=DOC.commander;LAB.name=(DOC.commander||'Deck')+' (100)';LAB.deckId=null;LAB.A=null;go('lab');setTimeout(()=>labAnalyze(),60)}},'Analyze the final 100 in Deck Lab')),
-    (()=>{window.__docTa=h('textarea',{readonly:'',rows:8,style:'width:100%;font:12px var(--f-mono,monospace)'});window.__docTa.value=finalText;return window.__docTa})())));
-  var ta=window.__docTa;
-  if(keepScroll)window.scrollTo(0,y);
-  if(keptName){const nx=plan.cuts.find(c=>!DOC.kept.has(c.u.key)&&c.u.name!==keptName);}
-}
 function docCutPanel(){
   const wrap=h('div',{class:'stack'});
   const ta=h('textarea',{id:'doc-text','aria-label':'Decklist to check',rows:10,placeholder:'Paste the full list here, one card per line, for example:\n1 Sol Ring\n1 Arcane Signet\n8 Forest\n\nA "Commander" heading is optional if you fill in the commander below.',style:'width:100%'});ta.value=DOC.text;ta.oninput=()=>{DOC.text=ta.value;try{const p=A_.parseDeckList(ta.value);if(!DOC.commander&&p.commanders[0])c1.value=p.commanders[0]}catch(e){}};
@@ -11411,7 +10873,6 @@ function dkState(units,A,P,B){
     const mc=u.card.mana_cost||'';for(const m of mc.matchAll(/\{([WUBRG])\}|\{([WUBRG])\/[WUBRG2P]\}/g)){const c=m[1]||m[2];st.pip[c]=(st.pip[c]||0)+1;st.pipTot++}}
   return st}
 const dkBucket=k=>Math.min(6,Math.max(0,k.cm<=1?(k.cm===0?0:1):Math.round(k.eff)));
-const dkRound=x=>Math.round(x*10)/10;
 function dkRoleMeta(id,P,B){
   const g=DK_ROLES.find(x=>x.id===id);let {min,ideal,cap}=g;
   if(id==='sweeper'&&P.creatureShare>=0.35){ideal=1;cap=2}
@@ -11571,7 +11032,6 @@ function docExplain(c,A,P,B){
 function dkAlt(A,kept,B,key,cutNames){
   const k2=new Set(kept);k2.add(key);const p2=dkPlan(A,k2,B);const now=new Set(p2.cuts.map(c=>c.u.key));
   const nw=p2.cuts.find(c=>!cutNames.has(c.u.key));return nw?nw.u.name:null}
-function docPlan(A,kept){return dkPlan(A,kept,docActiveBuild())}
 
 /* ---------------- 6. charts (plain SVG, no libraries) ---------------- */
 const DC_COL=['#6aa9ff','#e9a56a','#4fd8ae','#d67ad9','#f0b24a','#f27373','#9be8aa','#b6a2ff'];
@@ -11814,7 +11274,6 @@ function docPaint(keepScroll,keptName){
    keeping to the chosen bracket and budget. dfSelect is pure (no network, no DOM) so it can be tested directly. */
 const DF={mode:'cut',text:'',cmd:'',cmd2:'',themes:new Set(),tribe:'',bracket:3,budget:'',useOwned:true,busy:false,err:'',res:null,excluded:new Set(),ctx:null,A:null,missing:[],cmdCard:null,cmdCard2:null,note:'',_bracketAuto:true,must:'',ban:'',combos:'off',strats:new Set()};
 const DF_BR={1:{name:'Exhibition',gc:0,xt:0,tut:0,deny:false},2:{name:'Core',gc:0,xt:1,tut:1,deny:false},3:{name:'Upgraded',gc:3,xt:2,tut:3,deny:false},4:{name:'Optimized',gc:99,xt:99,tut:6,deny:true},5:{name:'cEDH',gc:99,xt:99,tut:12,deny:true}};
-const DF_NB_LANDS={1:2,2:4,3:8,4:11,5:14};
 const DF_LANDS={1:37,2:37,3:36,4:34,5:30};
 const DF_ROLES=[
   {id:'ramp',label:'Ramp',tags:['rock','dork','landramp','fastmana','ramp'],quota:[10,10,10,11,12],why:'Mana acceleration so your spells come down a turn sooner.',
@@ -11835,25 +11294,6 @@ const DF_ROLES=[
     q:'(o:"each opponent loses" or o:"you win the game" or o:"extra combat" or o:"creatures you control get +") -t:land'},
   {id:'counterspell',label:'Counterspells',tags:['counterspell'],quota:[0,0,2,4,7],why:'Stops the spell that would beat you.',needs:'U',
     q:'o:"counter target" cmc<=4 t:instant'}];
-const DF_TQ={
-  counters:'(o:"+1/+1 counter" or o:"proliferate")',
-  tokens:'(o:"creature token" or o:"populate" or o:"amass")',
-  aristocrats:'((o:"whenever" o:"dies") or o:"sacrifice a creature" or o:"sacrifice another creature")',
-  graveyard:'(o:"from your graveyard" or o:"mill" or o:"surveil")',
-  spells:'(o:"whenever you cast an instant or sorcery" or o:"magecraft" or o:"copy target instant" or o:"whenever you cast a noncreature")',
-  artifacts:'(o:"whenever an artifact" or o:"artifacts you control" or o:"treasure" or o:"improvise")',
-  enchantments:'(o:"whenever an enchantment" or o:"constellation" or o:"enchantments you control")',
-  lands:'(o:"landfall" or o:"play an additional land" or o:"lands you control")',
-  lifegain:'(o:"whenever you gain life" or o:"lifelink")',
-  blink:'(o:"flicker" or o:"exile target creature you control" or o:"whenever a creature enters")',
-  voltron:'(t:equipment or t:aura or o:"equipped creature" or o:"enchanted creature")',
-  combat:'(o:"extra combat" or o:"whenever a creature you control attacks" or o:"double strike" or o:"whenever you attack")',
-  stax:'(o:"can\'t cast" or o:"costs {1} more" or o:"don\'t untap" or o:"players can\'t")',
-  ramp:'(o:"landfall" or o:"search your library for a basic land" or o:"treasure")',
-  draw:'(o:"each player draws" or o:"whenever an opponent draws" or o:"each opponent draws")',
-  discard:'(o:"each opponent discards" or o:"whenever an opponent discards")',
-  copy:'(o:"copy target" or o:"create a token that\'s a copy")',
-  energy:'(o:"{E}" or o:"experience counter" or o:"poison counter")'};
 const dfClean=s=>String(s||'').toLowerCase().replace(/[^a-z\s-]/g,'').trim();
 const dfPrice=c=>{const p=c&&c.prices||{};const v=p.usd||p.usd_foil||p.usd_etched;return v?Number(v):0};
 const dfIsGC=(c,gcNames)=>!!(c.game_changer||(gcNames&&gcNames.has(norm(c.name))));
@@ -11882,8 +11322,6 @@ const DF_TERMS=[
   {id:'etb',label:'enters-the-battlefield effects',re:/enters the battlefield|flicker|blink|exile [^.]*return/g,q:'(o:"when" o:"enters the battlefield" o:"you control")'},
   {id:'energy',label:'energy and counters',re:/\{e\}|energy counter|experience counter|poison counter/g,q:'(o:"{E}" or o:"experience counter" or o:"poison counter")'},
   {id:'flying',label:'flyers',re:/\bflying\b/g,q:'(o:"creatures you control have flying" or o:"flying" t:creature)'}];
-const DF_HEAVY=new Set(['counters','tokens','sacrifice','dies','attack','equip','etb','lifegain','flying']);
-const DF_LIGHT=new Set(['cast','draw','enchantment','artifact','discard','copy','energy']);
 const DF_CAPS={1:{1:14,2:17,3:14,4:9,5:5,6:3},2:{1:14,2:17,3:14,4:9,5:5,6:3},3:{1:15,2:18,3:14,4:10,5:6,6:4},4:{1:18,2:19,3:13,4:8,5:4,6:3},5:{1:22,2:20,3:12,4:6,5:3,6:2}};
 const dfBucket=c=>Math.min(6,Math.max(1,Math.ceil(Number(c.cmc||0))));
 function dfProfile(cmdCards){
@@ -11936,7 +11374,6 @@ function dfWhy(c,a,role,plan){
   else if(a.syn.length>1&&plan)bits.push('also hits '+a.syn.filter(x=>!plan||x.id!==plan.id)[0].label);
   return bits.join(', ');
 }
-function THEME_NAME(id){const t=(A_.THEMES||[]).find(x=>x.id===id);return t?t.name:id}
 
 /* ---------- searching ---------- */
 const DF_OTAG={ramp:'(otag:ramp or otag:mana-rock or otag:mana-dork)',draw:'(otag:draw or otag:card-advantage)',removal:'(otag:removal or otag:spot-removal)',protection:'(otag:gives-hexproof or otag:gives-indestructible or otag:protects)',sweeper:'(otag:board-wipe or otag:sweeper)',tutor:'otag:tutor',recursion:'(otag:recursion or otag:reanimate)',counterspell:'otag:counterspell'};
@@ -12082,7 +11519,6 @@ const DF_MODES=[['cut','Cut a list to 100'],['fill','Fill a short list'],['build
 const DF_BLURB={cut:'Paste a Commander list that has grown past 100 cards. The Doctor examines every card, tells you which ones to cut to get to exactly 100, and explains each cut. Disagree with one? Keep it and it will name the next-weakest card instead.',
   fill:'Paste a list that is short of 100. The Doctor works out what it is missing (lands, ramp, draw, removal, protection, plan cards) and suggests exactly enough cards to reach 100, in your colours, bracket and budget.',
   build:'Pick a commander, one or more archetypes, a bracket and a budget. The Doctor searches Scryfall and proposes a complete 100-card list you can swap card by card.'};
-let dfHost=null;
 function doctorView(){
   const wrap=h('div',{class:'page'});
   const head=h('div',{class:'pagehead'});
@@ -12650,34 +12086,6 @@ function dfSolve(M,U,base,need,lam,rules,keep){
   return {picked,st};
 }
 /* land choices: best-rated lands that fix your colours or do something, within a share of the budget */
-function dfPickLands(ctx,M,landsNeeded,landBudget,excluded,have){
-  const ci=M.ci;const nbWant=Math.min(landsNeeded,DF_NB_LANDS[M.bracket]||6);
-  const colorlessCap=ci.length<=1?4:ci.length===2?3:2;
-  const pool=[...(ctx.pools.lands||[])];
-  for(const [,c] of (ctx.kbCards||new Map()))if(A_.isLand(c)&&DF_KB_TIER.has(norm(c.name)))pool.push(c);
-  if(ctx.edh)for(const [,c] of (ctx.edhCards||new Map()))if(A_.isLand(c))pool.push(c);
-  const seen=new Set();const out=[];
-  for(const c of pool){const k=norm(c.name);if(seen.has(k))continue;seen.add(k);
-    if(!A_.isLand(c)||have.has(k)||excluded.has(k))continue;
-    const lg=c.legalities&&c.legalities.commander;if(lg&&lg!=='legal')continue;
-    if(!(c.color_identity||[]).every(x=>ci.includes(x)))continue;
-    if(/\bbasic\b/i.test(c.type_line||''))continue;
-    const prod=(c.produced_mana||[]).filter(x=>ci.includes(x));const tags=A_.tagCard(c);
-    const kb=DF_KB_TIER.get(k);const e=ctx.edh&&ctx.edh.map.get(k);
-    const own=dfOwnedQty(ctx.owned,c.name)>0;
-    let s=dfPopularity(c)*0.8+(kb?dfTierQ[kb.tier]:0)+(e?e.pct*12:0)+(prod.length>=2?2.5:prod.length===1?0.5:0)+(tags.has('utilityland')?1.2:0)-(tags.has('taplands')?(M.bracket>=4?2:0.7):0)+(own?3:0)+(M.slack>=3.5&&!own?DF_BRQ.price[M.bracket-1]*Math.min(1,(M.slack-3.5)/10)*Math.min(2.6,Math.log10(1+(dfPrice(c)||0))*1.5):0);
-    const ok=ci.length<=1?(tags.has('utilityland')||(kb&&kb.tier>=2&&prod.length>=1&&false)):(prod.length>=1||tags.has('utilityland'));
-    if(!ok)continue;
-    out.push({c,s,own,cost:own?0:(dfPrice(c)||0.5),colorless:prod.length===0,prod,tags});
-  }
-  out.sort((a,b)=>b.s-a.s);
-  const lands=[];let spent=0,colorless=0;
-  for(const x of out){if(lands.length>=nbWant)break;
-    if(x.colorless&&colorless>=colorlessCap)continue;
-    if(landBudget&&!x.own&&(spent+x.cost>landBudget||x.cost>landBudget*0.5))continue;
-    if(x.colorless)colorless++;spent+=x.cost;lands.push(x)}
-  return {lands,spent};
-}
 function dfWhyPick(f,M,ctx,role,final){
   const a=f.a,bits=[];
   const cmdShort=((ctx.cmdNames&&ctx.cmdNames[0])||'your commander').split(',')[0];
@@ -12823,7 +12231,7 @@ function dfThemeChips(onchange){
     row.append(h('span',{class:'df-chipgroup'},g));
     for(const t of DF_ARCH.filter(x=>x.group===g)){
       const on=DF.themes.has(t.id);
-      row.append(h('button',{type:'button',class:'btn sm'+(on?' primary':''),'aria-pressed':on?'true':'false','data-theme-id':t.id,title:t.desc,onclick:()=>{if(DF.themes.has(t.id))DF.themes.delete(t.id);else{DF.themes.add(t.id);if(t.id==='mld'&&DF.bracket<4){DF.bracket=4;DF._bracketAuto=false;toast('Mass land denial is only allowed at brackets 4 and 5, so the bracket is now 4 (Optimized).');try{paintOpts&&paintOpts()}catch(e){}}}onchange()}},t.name,sug.has(t.id)&&!on?h('span',{class:'hint',style:'margin-left:4px'},'(fits your commander)'):null))}
+      row.append(h('button',{type:'button',class:'btn sm'+(on?' primary':''),'aria-pressed':on?'true':'false','data-theme-id':t.id,title:t.desc,onclick:()=>{if(DF.themes.has(t.id))DF.themes.delete(t.id);else{DF.themes.add(t.id);if(t.id==='mld'&&DF.bracket<4){DF.bracket=4;DF._bracketAuto=false;toast('Mass land denial is only allowed at brackets 4 and 5, so the bracket is now 4 (Optimized).');}}onchange()}},t.name,sug.has(t.id)&&!on?h('span',{class:'hint',style:'margin-left:4px'},'(fits your commander)'):null))}
     wrap.append(row)}
   if(sel>3)wrap.append(h('div',{class:'hint'},'More than three plans spreads the deck thin. Two or three works best.'));
   return wrap;
@@ -13291,32 +12699,6 @@ function dfPaint(){
 /* ===== v6.19.0 Budgetizer: give it an expensive card and a budget, get cheaper cards that do the same job ===== */
 const BZ={q:'',card:null,budget:'5',color:'card',cols:new Set(),legal:true,fn:null,busy:false,err:'',res:null,show:12,sugg:[],note:''};
 /* the jobs a card can do, found in its rules text. q is the Scryfall search that finds cards doing the same job. */
-const BZ_FN=[
- {id:'ramp',label:'Makes mana',re:/add (\{[wubrgcx]\})+|add (one|two|three|x) mana|add an amount of|search your library for [^.]*\bland\b[^.]*onto the battlefield|put [^.]*\bland\b[^.]*onto the battlefield/,q:'(o:"add {" or o:"add one mana" or (o:"search your library" o:"land card" o:"onto the battlefield"))'},
- {id:'draw',label:'Draws cards',re:/draws? (a|an|one|two|three|four|x|\d+|that many) cards?|draw (a|one|two|three|four|x|\d+) cards?|draw cards equal/,q:'(o:"draw a card" or o:"draw two cards" or o:"draw three cards" or o:"draws a card")'},
- {id:'removal',label:'Removes a threat',re:/(destroy|exile) target|deals? (\d+|x) damage to (any target|target)|target creature gets -|return target [^.]*to its owner's hand|fights? target/,q:'(o:"destroy target" or o:"exile target" or o:"damage to target" or o:"damage to any target")'},
- {id:'sweeper',label:'Wipes the board',re:/(destroy|exile) (all|each) (creature|nonland|permanent|artifact|enchantment)|each creature gets -|all creatures get -|deals \d+ damage to each creature/,q:'(o:"destroy all" or o:"exile all" or o:"damage to each creature" or o:"each creature gets -")'},
- {id:'counter',label:'Counters spells',re:/counter target [^.]*(spell|ability)/,q:'o:"counter target"'},
- {id:'tutor',label:'Searches your library',re:/search your library for (a|an|up to|x) (?!basic|[^.]*\bland\b)/,q:'(o:"search your library for a" -o:"basic land" -o:"land card")'},
- {id:'recursion',label:'Brings cards back',re:/return [^.]*(card|creature|permanent)[^.]*from your graveyard (to the battlefield|to your hand|onto the battlefield)|from your graveyard to the battlefield/,q:'(o:"from your graveyard to the battlefield" or o:"from your graveyard to your hand")'},
- {id:'tokens',label:'Makes tokens',re:/create (a|an|two|three|four|x|\d+) [^.]*tokens?/,q:'o:"create" o:"token"'},
- {id:'counters',label:'+1/+1 counters',re:/\+1\/\+1 counters?/,q:'o:"+1/+1 counter"'},
- {id:'anthem',label:'Boosts your creatures',re:/creatures you control get \+|other creatures you control get \+|each creature you control gets \+/,q:'o:"creatures you control get +"'},
- {id:'protect',label:'Protects your stuff',re:/hexproof|indestructible|protection from|phase out|can't be countered/,q:'(o:hexproof or o:indestructible or o:"protection from" or o:"phase out")'},
- {id:'life',label:'Gains life',re:/you gain (\d+|x) life|gain life equal|whenever you gain life/,q:'o:"you gain"  o:"life"'},
- {id:'drain',label:'Hurts opponents',re:/each opponent loses|deals? (\d+|x) damage to each opponent|target opponent loses/,q:'(o:"each opponent loses" or o:"damage to each opponent")'},
- {id:'cost',label:'Makes spells cheaper',re:/costs? (\{[0-9x]\}|\{[wubrgc]\})+ less|cost (\{[0-9x]\})+ less|spells you cast cost/,q:'(o:"cost {1} less" or o:"costs {1} less" or o:"spells you cast cost")'},
- {id:'fix',label:'Fixes colors',re:/add (one mana of any|\{[wubrg]\} or \{[wubrg]\})|search your library for [^.]*(plains|island|swamp|mountain|forest|basic land)|any color/,q:'(o:"any color" or o:"basic land card")'},
- {id:'flicker',label:'Blinks creatures',re:/exile [^.]*then return [^.]*to the battlefield|exile target [^.]*you control[^.]*return/,q:'(o:"exile" o:"then return" o:"to the battlefield")'},
- {id:'copy',label:'Copies things',re:/create a token that's a copy|copy (target|that|it|each)|becomes a copy/,q:'(o:"copy of" or o:"copy target")'},
- {id:'etb',label:'Enter-the-battlefield value',re:/whenever (a|another|one or more) [^.]*(creature|permanent)s? (enters|you control enters)|triggers an additional time/,q:'o:"whenever" o:"enters the battlefield"'},
- {id:'sac',label:'Sacrifice synergy',re:/sacrifice (a|another|an|two|x) |whenever you sacrifice|whenever [^.]*dies/,q:'(o:"sacrifice a" or o:"whenever a creature dies")'},
- {id:'combat',label:'Helps you attack',re:/extra combat|haste|double strike|whenever [^.]*attacks|can't be blocked|menace|trample/,q:'(o:"extra combat" or o:haste or o:"double strike" or o:"whenever a creature you control attacks")'},
- {id:'steal',label:'Steals things',re:/gain control of/,q:'o:"gain control of"'},
- {id:'top',label:'Digs through your library',re:/\bscry\b|surveil|look at the top|exile the top (card|\w+ cards) of your library|top (card|\w+ cards) of your library/,q:'(o:scry or o:surveil or o:"look at the top")'},
- {id:'discard',label:'Attacks hands and graveyards',re:/target (player|opponent) discards|each opponent discards|exile (target|all) cards? from [^.]*graveyard|mill/,q:'(o:"discards" or o:"exile target card from a graveyard")'}
-];
-const BZ_FN_BY=new Map(BZ_FN.map(f=>[f.id,f]));
 const BZ_STOP=new Set('the a an of to and or in on at for with your you it its that this is are be can may then each target card cards when whenever if as from by until no not has have had one all any other'.split(' '));
 const bzFmt=n=>n==null?'':(n<1&&n>0?'$'+n.toFixed(2):'$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,''));
 const bzPrice=c=>{const p=c&&c.prices||{};const v=p.usd||p.usd_foil||p.usd_etched;return v?Number(v):0};
@@ -13324,145 +12706,13 @@ function bzText(c){const faces=c.card_faces&&c.card_faces.length?c.card_faces:[c
 function bzMainTypes(c){const t=(c.type_line||'').toLowerCase().split('//')[0];const out=new Set();for(const k of ['creature','artifact','enchantment','instant','sorcery','planeswalker','land','battle'])if(t.includes(k))out.add(k);return out}
 function bzSubTypes(c){const t=(c.type_line||'').toLowerCase().split('//')[0];const i=t.indexOf('—');return new Set(i<0?[]:t.slice(i+1).split(/\s+/).filter(Boolean))}
 function bzWords(txt){const s=new Set();for(const w of txt.replace(/\{[^}]*\}/g,' mana ').replace(/[^a-z0-9+\-/~ ]/g,' ').split(/\s+/)){if(w.length>2&&!BZ_STOP.has(w)&&!/^\d+$/.test(w))s.add(w)}return s}
-function bzInfo(c){
-  if(c._bz)return c._bz;
-  const o=bzText(c);const fns=new Set(BZ_FN.filter(f=>f.re.test(o)).map(f=>f.id));
-  /* a basic-land-fetching spell is ramp, but a dual land is "fixes colors", not ramp */
-  const types=bzMainTypes(c);
-  if(types.has('land')){fns.delete('ramp');if(/add/.test(o))fns.add('fix')}
-  const archs=new Set();try{for(const d of DF_ARCH){if(d.tribe)continue;if((d.en&&d.en.test(o))||(d.pay&&d.pay.test(o)))archs.add(d.id)}}catch(e){}
-  const info={fns,types,sub:bzSubTypes(c),archs,words:bzWords(o),cmc:Number(c.cmc||0),o,tapped:/enters (the battlefield )?tapped/.test(o),legend:/legendary/i.test(c.type_line||'')};
-  try{Object.defineProperty(c,'_bz',{value:info,enumerable:false,configurable:true})}catch(e){c._bz=info}
-  return info}
 const bzJac=(a,b)=>{if(!a.size||!b.size)return 0;let i=0;for(const x of a)if(b.has(x))i++;return i/(a.size+b.size-i)};
-function bzScore(src,sel,cand){
-  const s=bzInfo(src),c=bzInfo(cand);
-  let hit=0;for(const f of sel)if(c.fns.has(f))hit++;
-  const fn=sel.size?hit/sel.size:0.35;
-  let ar=0;if(s.archs.size){let i=0;for(const a of s.archs)if(c.archs.has(a))i++;ar=i/s.archs.size}
-  const ty=0.75*bzJac(s.types,c.types)+0.25*bzJac(s.sub,c.sub);
-  const tx=Math.min(1,bzJac(s.words,c.words)*2.2);
-  const d=c.cmc-s.cmc;const cm=1-Math.min(1,(d<0?Math.abs(d)*0.6:d)/6);
-  const pop=dfPopularity(cand)/10;
-  /* land vs land: untapped matters */
-  const tp=(s.types.has('land')&&s.tapped!==c.tapped)?-0.06:0;
-  /* one-shot "sacrifice it" tricks (Food, Treasure-style) are weak stand-ins for a permanent that works every turn */
-  const oneShot=/sacrifice ~/.test(c.o)&&!/whenever|at the beginning/.test(c.o.split('sacrifice ~')[0].slice(-80))?-0.14:0;
-  const food=/\bfood\b|\btreasure\b|\bclue\b/i.test(cand.type_line||'')?-0.06:0;
-  const many=hit>=3?0.05:0;
-  const total=0.38*fn+0.10*ar+0.12*ty+0.10*tx+0.05*cm+0.24*pop+tp+oneShot+food+many;
-  return {total,fn,hit,shared:[...sel].filter(f=>c.fns.has(f))};
-}
-function bzWhy(src,cand,sc){
-  const s=bzInfo(src),c=bzInfo(cand);const bits=[];
-  if(sc.shared.length)bits.push('Also '+sc.shared.map(id=>(BZ_FN_BY.get(id).label||id).toLowerCase()).slice(0,3).join(', '));
-  const ts=[...c.types].filter(t=>s.types.has(t));
-  if(ts.length&&ts.length===s.types.size&&ts.length===c.types.size)bits.push('Same card type ('+ts.join(' ')+')');
-  else if(!ts.length&&c.types.size)bits.push('Different type ('+[...c.types].join(' ')+')');
-  if(c.cmc<s.cmc)bits.push('Costs '+(s.cmc-c.cmc)+' less mana');else if(c.cmc>s.cmc)bits.push('Costs '+(c.cmc-s.cmc)+' more mana');
-  const shareSub=[...c.sub].filter(x=>s.sub.has(x));if(shareSub.length)bits.push('Both '+shareSub.slice(0,2).join(' '));
-  return bits.join('. ')+(bits.length?'.':'')}
 function bzAllowedCI(src){
   if(BZ.color==='any')return null;
   if(BZ.color==='pick')return [...BZ.cols];
   return (src.color_identity||[]).slice()}
 /* ask Scryfall, score what comes back, keep what is within budget */
-async function bzRun(){
-  if(BZ.busy)return;
-  BZ.busy=true;BZ.err='';BZ.res=null;BZ.note='Finding the card…';bzPaint();
-  try{
-    const name=BZ.q.trim();if(!name)throw new Error('Type the name of the expensive card first.');
-    if(!BZ.card||norm(BZ.card.name)!==norm(name)&&norm(BZ.card.name.split('//')[0])!==norm(name)){
-      const c=await SF.named(name);if(!c)throw new Error('Could not find a card called "'+name+'". Check the spelling or pick one from the suggestions.');
-      BZ.card=c;BZ.fn=null;BZ.q=c.name;if(BZ.color==='card'&&!(c.color_identity||[]).length)BZ.color='any'}
-    const src=BZ.card,si=bzInfo(src);
-    if(!BZ.fn)BZ.fn=new Set(BZ_FN.filter(f=>si.fns.has(f.id)).slice(0,3).map(f=>f.id));
-    const sel=BZ.fn;
-    const budget=Math.max(0.01,Number(BZ.budget)||0.01);
-    const allow=bzAllowedCI(src);
-    const idc=allow==null?'':(allow.length?' id<='+allow.join('').toLowerCase():' id<=c');
-    const base='game:paper -t:basic'+(BZ.legal?' f:commander':'')+idc+' usd<='+budget+' usd>0 -!"'+src.name.replace(/"/g,'')+'"';
-    const mt=[...si.types];const tclause=mt.length?'('+mt.map(t=>'t:'+t).join(' or ')+')':'';
-    const qs=[];
-    for(const id of sel){const f=BZ_FN_BY.get(id);qs.push(base+' '+f.q);if(tclause)qs.push(base+' '+tclause+' '+f.q)}
-    if(!sel.size&&tclause)qs.push(base+' '+tclause);
-    /* the closest text: words that make this card specific */
-    const keys=[...si.words].filter(w=>w.length>4).slice(0,0);
-    BZ.note='Searching for cards under '+bzFmt(budget)+'…';bzPaint();
-    const pool=new Map();
-    const add=c=>{if(c&&c.name&&norm(c.name)!==norm(src.name))pool.set(norm(c.name),c)};
-    let fails=0;
-    for(let i=0;i<qs.length;i+=3){
-      await Promise.all(qs.slice(i,i+3).map(async q=>{try{
-        const j=await SF._get('/cards/search?q='+encodeURIComponent(q)+'&unique=cards&order=edhrec&prefer=usd-low');
-        if(j&&j.data)j.data.map(x=>SF._remember(x)).forEach(add);else fails++;
-        if(j&&j.has_more&&j.next_page){const j2=await SF._get(j.next_page.replace('https://api.scryfall.com',''));if(j2&&j2.data)j2.data.map(x=>SF._remember(x)).forEach(add)}
-      }catch(e){fails++}}))}
-    if(fails>=qs.length&&!pool.size)throw new Error('Could not reach Scryfall. Check your connection and try again.');
-    /* well-known budget staples for the same jobs */
-    try{
-      const names=new Set();
-      for(const id of sel){const r=(typeof DF_KB!=='undefined'&&DF_KB.roles)?DF_KB.roles[id]:null;if(r)for(const t of ['S','A','B'])for(const n of (r[t]||[]))names.add(n)}
-      if(names.size){const m=await dfResolveNames([...names].slice(0,160));for(const [,c] of m)add(c)}
-    }catch(e){}
-    const owned=ownedMap();
-    const out=[];
-    for(const c of pool.values()){
-      const lg=c.legalities&&c.legalities.commander;if(BZ.legal&&lg&&lg!=='legal')continue;
-      if(allow&&!(c.color_identity||[]).every(k=>allow.includes(k)))continue;
-      const price=bzPrice(c);const own=dfOwnedQty(owned,c.name)>0;
-      if(!own&&(!price||price>budget+1e-9))continue;
-      if(!BZ.legal&&false)continue;
-      const ci=bzInfo(c);
-      const nh=[...sel].filter(f=>ci.fns.has(f)).length;if(sel.size&&nh<1)continue;
-      const sc=bzScore(src,sel,c);
-      out.push({card:c,price,own,sc,total:sc.total})}
-    /* prefer cards that do several of the jobs; only fall back to one-job cards when there are too few */
-    if(sel.size>=3){const multi=out.filter(x=>x.sc.hit>=2);if(multi.length>=8){out.length=0;out.push(...multi)}}
-    out.sort((a,b)=>b.total-a.total||a.price-b.price);out.length=Math.min(out.length,72);
-    const top=out[0]?out[0].total:1;
-    out.forEach(x=>{x.pct=Math.max(5,Math.min(99,Math.round(100*x.total/0.9)))});
-    BZ.res={src,items:out,budget,sel:new Set(sel),srcPrice:bzPrice(src)};BZ.show=12;
-  }catch(e){BZ.err=e.message||String(e)}
-  BZ.busy=false;BZ.note='';bzPaint();
-}
-let bzBody=null,bzForm=null;
-function bzTile(x,src){
-  const c=x.card,img=cardImg(c,'normal');
-  const save=BZ.res.srcPrice&&x.price?Math.max(0,BZ.res.srcPrice-x.price):0;
-  return h('div',{class:'df-tile bz-tile'},
-    h('div',{class:'df-artwrap'},h('button',{class:'df-art',type:'button','aria-label':'Open '+c.name,onclick:()=>openCard(c)},img?h('img',{src:img,alt:c.name,loading:'lazy'}):h('span',{class:'df-ph'},c.name)),
-      ),
-    h('div',{class:'df-cap'},h('b',{},c.name),h('span',{class:'bz-price'+(x.own?' own':'')},x.own?'Owned (you have it)':bzFmt(x.price)),
-      h('div',{class:'bz-meter','aria-label':'Match '+x.pct+' percent'},h('span',{style:'width:'+x.pct+'%'})),
-      h('span',{},x.pct+'% match'+(save>0&&!x.own?' · saves '+bzFmt(save):'')),
-      h('span',{class:'hint'},bzWhy(src,c,x.sc))));
-}
-function bzPaint(){
-  if(!bzBody)return;
-  bzBody.innerHTML='';
-  if(BZ.busy){bzBody.append(h('div',{class:'row',style:'gap:10px;padding:18px 4px'},h('span',{class:'spin'}),h('span',{},BZ.note||'Working…')));return}
-  if(BZ.err){bzBody.append(h('div',{class:'empty',role:'alert'},BZ.err));return}
-  const r=BZ.res;if(!r)return;
-  const si=bzInfo(r.src);
-  const img=cardImg(r.src,'normal');
-  const jobs=BZ_FN.filter(f=>si.fns.has(f.id));
-  const jobChips=jobs.length?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap',role:'group','aria-label':'What the card does. Switch jobs off to widen the search.'},jobs.map(f=>h('button',{type:'button',class:'btn sm'+(BZ.fn.has(f.id)?' primary':''),'aria-pressed':BZ.fn.has(f.id)?'true':'false',onclick:()=>{BZ.fn.has(f.id)?BZ.fn.delete(f.id):BZ.fn.add(f.id);bzRun()}},f.label))):h('p',{class:'muted',style:'margin:0'},'This card does something unusual, so the match is based on its type and wording.');
-  bzBody.append(h('div',{class:'card'},h('div',{class:'body bz-orig'},
-    img?h('button',{type:'button',class:'df-cmdbtn','aria-label':'Enlarge '+r.src.name,onclick:()=>openCard(r.src)},h('img',{src:img,alt:r.src.name,style:'width:150px;max-width:100%;border-radius:10px'})):null,
-    h('div',{class:'stack',style:'gap:8px;min-width:0'},
-      h('div',{class:'muted',style:'font-size:12px'},'Replacing'),h('h2',{style:'margin:0'},r.src.name),
-      h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('span',{class:'chip gold'},r.srcPrice?bzFmt(r.srcPrice):'No price'),h('span',{class:'chip'},r.src.type_line||''),h('span',{class:'chip'},'MV '+(r.src.cmc||0))),
-      h('div',{class:'hint'},'What it does. These decide what counts as a match; switch one off to widen the search.'),jobChips))));
-  if(!r.items.length){
-    bzBody.append(h('div',{class:'empty'},'No cards found under '+bzFmt(r.budget)+' that do the same job. Try a higher budget, switch off a job above, or allow other colors.'));return}
-  const shown=r.items.slice(0,BZ.show);
-  const best=shown.slice(0,3),more=shown.slice(3);
-  bzBody.append(h('div',{class:'row',style:'gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px'},h('h3',{style:'margin:0'},r.items.length+' cards under '+bzFmt(r.budget)),h('span',{class:'spacer'}),
-    h('button',{type:'button',class:'btn sm',onclick:async()=>{const t=shown.map(x=>x.card.name).join('\n');try{await navigator.clipboard.writeText(t);toast('Copied '+shown.length+' card names')}catch(e){toast('Could not copy. Select the names and copy them.',true)}}},'Copy names')));
-  bzBody.append(h('div',{class:'df-tiles'},shown.map(x=>bzTile(x,r.src))));
-  if(r.items.length>BZ.show)bzBody.append(h('div',{class:'row',style:'justify-content:center;margin-top:10px'},h('button',{type:'button',class:'btn',onclick:()=>{BZ.show+=12;bzPaint()}},'Show more ('+(r.items.length-BZ.show)+' left)')));
-}
+let bzBody=null;
 function bzSuggest(v){
   clearTimeout(bzSuggest._t);if(v.length<2){BZ.sugg=[];return}
   bzSuggest._t=setTimeout(async()=>{try{const l=await SF.autocomplete(v);BZ.sugg=(l||[]).slice(0,10);const dl=$('#bz-names');if(dl){dl.innerHTML='';BZ.sugg.forEach(n=>dl.append(h('option',{value:n})))}}catch(e){}},220)}
@@ -13625,59 +12875,6 @@ function bzWhy(src,cand,sc){
   return bits.join('. ')+(bits.length?'.':'')}
 /* default: the 3 abilities that matter most */
 function bzDefaultSel(si){return new Set(si.ab.slice().sort((a,b)=>b.w-a.w).slice(0,3).map(a=>a.key))}
-async function bzRun(){
-  if(BZ.busy)return;
-  BZ.busy=true;BZ.err='';BZ.res=null;BZ.note='Finding the card…';bzPaint();
-  try{
-    const name=BZ.q.trim();if(!name)throw new Error('Type the name of the expensive card first.');
-    if(!BZ.card||norm(BZ.card.name)!==norm(name)&&norm(BZ.card.name.split('//')[0])!==norm(name)){
-      const c=await SF.named(name);if(!c)throw new Error('Could not find a card called "'+name+'". Check the spelling or pick one from the suggestions.');
-      BZ.card=c;BZ.fn=null;BZ.q=c.name;if(BZ.color==='card'&&!(c.color_identity||[]).length)BZ.color='any'}
-    const src=BZ.card,si=bzInfo(src);
-    if(!BZ.fn||![...BZ.fn].every(k=>si.ab.some(a=>a.key===k)))BZ.fn=bzDefaultSel(si);
-    const sel=BZ.fn;const want=si.ab.filter(a=>sel.has(a.key));
-    const budget=Math.max(0.01,Number(BZ.budget)||0.01);
-    const allow=bzAllowedCI(src);
-    const idc=allow==null?'':(allow.length?' id<='+allow.join('').toLowerCase():' id<=c');
-    const base='game:paper -t:basic'+(BZ.legal?' f:commander':'')+idc+' usd<='+budget+' usd>0 -!"'+src.name.replace(/"/g,'')+'"';
-    const mt=[...si.types].filter(t=>t!=='legendary');const tclause=mt.length?'('+mt.map(t=>'t:'+t).join(' or ')+')':'';
-    const qs=new Set();
-    for(const a of want){const e=BZ_EFF_BY.get(a.eff),t=BZ_TRIG_BY.get(a.trig);
-      if(t&&t.q)qs.add(base+' '+t.q+' '+e.q);
-      /* the same kind of trigger worded differently: a creature entering, or a creature spell being cast */
-      ({'cre-etb':['o:"cast a creature"'],cast:['o:"creature" o:"enters"'],attack:['o:"deals combat damage"'],combatdmg:['o:"attacks"']}[a.trig]||[]).forEach(q=>qs.add(base+' '+q+' '+e.q));
-      if(a.trig==='spell')qs.add(base+' (t:instant or t:sorcery) '+e.q);
-      if(tclause)qs.add(base+' '+tclause+' '+e.q)}
-    /* two abilities together, when the card has them on one line (the Great Henge: a creature enters, draw and counter) */
-    if(want.length>=2){const t=BZ_TRIG_BY.get(want[0].trig);const e1=BZ_EFF_BY.get(want[0].eff),e2=BZ_EFF_BY.get(want[1].eff);qs.add(base+' '+e1.q+' '+e2.q+(t&&t.q?' '+t.q:''))}
-    if(!want.length)qs.add(base+(tclause?' '+tclause:'')+' cmc<='+Math.max(1,Math.ceil(si.cmc+1)));
-    BZ.note='Searching for cards under '+bzFmt(budget)+'…';bzPaint();
-    const pool=new Map();
-    const add=c=>{if(c&&c.name&&norm(c.name)!==norm(src.name))pool.set(norm(c.name),c)};
-    const list=[...qs].slice(0,12);let fails=0;
-    for(let i=0;i<list.length;i+=3){
-      await Promise.all(list.slice(i,i+3).map(async q=>{try{
-        const j=await SF._get('/cards/search?q='+encodeURIComponent(q)+'&unique=cards&order=edhrec&prefer=usd-low');
-        if(j&&j.data)j.data.map(x=>SF._remember(x)).forEach(add);else fails++;
-        if(j&&j.has_more&&j.next_page){const j2=await SF._get(j.next_page.replace('https://api.scryfall.com',''));if(j2&&j2.data)j2.data.map(x=>SF._remember(x)).forEach(add)}
-      }catch(e){fails++}}))}
-    if(fails>=list.length&&!pool.size)throw new Error('Could not reach Scryfall. Check your connection and try again.');
-    const owned=ownedMap();
-    let out=[];
-    for(const c of pool.values()){
-      const lg=c.legalities&&c.legalities.commander;if(BZ.legal&&lg&&lg!=='legal')continue;
-      if(allow&&!(c.color_identity||[]).every(k=>allow.includes(k)))continue;
-      const price=bzPrice(c);const own=dfOwnedQty(owned,c.name)>0;
-      if(!own&&(!price||price>budget+1e-9))continue;
-      const sc=bzScore(src,sel,c);
-      if(want.length&&sc.cov<0.15)continue;
-      out.push({card:c,price,own,sc,total:sc.total,partial:want.length>0&&sc.cov<0.3})}
-    out.sort((a,b)=>(a.partial-b.partial)||b.total-a.total||a.price-b.price);out.length=Math.min(out.length,72);
-    out.forEach(x=>{x.pct=Math.max(5,Math.min(99,Math.round(100*x.total/0.84)))});
-    BZ.res={src,items:out,budget,sel:new Set(sel),srcPrice:bzPrice(src)};BZ.show=12;
-  }catch(e){BZ.err=e.message||String(e)}
-  BZ.busy=false;BZ.note='';bzPaint();
-}
 function bzPaint(){
   if(!bzBody)return;
   bzBody.innerHTML='';
@@ -13788,7 +12985,6 @@ bzPaint=function(){
   else _bzPaint1()};
 
 /* ---------------- whole deck ---------------- */
-let bzdBody=null;
 async function bzdCheck(){
   if(BZD.busy)return;BZD.err='';BZD.rows=null;
   const text=BZD.text.trim();if(!text){BZD.err='Pick a saved deck or paste a decklist first.';bzdPaint();return}
@@ -14484,7 +13680,6 @@ MODULES.build={render:bdView,leave(){bdHideHover();document.querySelectorAll('.b
    Archetype, land count (Frank Karsten's formula), colored sources per color (Karsten's 60-card table), opening-hand odds,
    curve and role targets for the archetype, copy consistency, sideboard coverage, and a card-by-card compare to a pasted list.
    Everything comes from the deck and Scryfall card data; no metagame site is contacted. ===== */
-const CX_TYPES=['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment'];
 const cxOr=c=>String((c&&(c.oracle_text||(c.card_faces||[]).map(f=>f.oracle_text||'').join('\n')))||'').toLowerCase().replace(/\s*\([^()]*\)/g,'');
 const cxFront=c=>String((c&&((c.card_faces&&c.card_faces[0]&&c.card_faces[0].type_line)||c.type_line))||'');
 /* sources needed for about a 90% chance to cast on curve in 60-card decks (Frank Karsten, 2022 update; turn = mana value) */
@@ -14717,8 +13912,6 @@ function scCover(g,img,x,y,w,hh,r){g.save();scRR(g,x,y,w,hh,r||0);g.clip();if(im
 function scWrap(g,text,maxW,maxLines){const words=String(text).split(/\s+/),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);
   if(lines.length>maxLines){const keep=lines.slice(0,maxLines);let last=keep[maxLines-1];while(g.measureText(last+'…').width>maxW&&last.length>1)last=last.slice(0,-1);keep[maxLines-1]=last+'…';return keep}return lines}
 function scText(g,t,x,y,font,color,align,spacing){g.font=font;g.fillStyle=color;g.textAlign=align||'left';g.textBaseline='alphabetic';if('letterSpacing' in g)g.letterSpacing=(spacing||0)+'px';g.fillText(t,x,y);if('letterSpacing' in g)g.letterSpacing='0px'}
-function scCorners(g,x,y,w,hh,len,col){g.save();g.strokeStyle=col;g.lineWidth=3;g.beginPath();
-  g.moveTo(x,y+len);g.lineTo(x,y);g.lineTo(x+len,y);g.moveTo(x+w-len,y+hh);g.lineTo(x+w,y+hh);g.lineTo(x+w,y+hh-len);g.stroke();g.restore()}
 function scStats(A){
   const rows=A.rows.filter(r=>r.section!=='commander'),sp=rows.filter(r=>!r.isLand);
   const cnt=tags=>sp.reduce((s,r)=>s+(tags.some(t=>r.tags&&r.tags.has(t))?r.qty:0),0);
@@ -15716,24 +14909,6 @@ window.openAppearance=function(tab){
 })();
 
 /* ===== Home + boot ===== */
-function homeView(){
-  const c=loadColl();const st=collStats(c);const decks=loadDeckLib();const games=Store.get(K.games,[]);
-  const wrap=h('div',{class:'page'});
-  wrap.append(h('div',{class:'pagehead'},h('div',{},h('div',{class:'crumb'},'The Hidden Gibbon · Command'),h('h1',{},'Everything for your Commander table'),h('p',{},'Analyze decks, track your collection, run the game and look up the rules, all in one place and all stored on this device.'))));
-  wrap.append(h('div',{class:'row'},h('button',{class:'btn primary',onclick:()=>{LAB.text=DEMO_DECK;LAB.commander="Atraxa, Praetors' Voice";LAB.name='Atraxa demo';LAB.deckId=null;LAB.A=null;go('lab');setTimeout(()=>labAnalyze(),60)}},icon('bolt'),'Analyze the demo deck'),h('button',{class:'btn',onclick:()=>{TBL.view='play';TBL.mode='cmdr';go('table')}},icon('play'),'Start a game'),h('button',{class:'btn',onclick:()=>{COLL.tab='add';go('collection')}},icon('plus'),'Add cards'),h('button',{class:'btn ghost',onclick:openPalette},icon('search'),'Search everything')));
-  wrap.append(h('div',{class:'grid g4'},
-    modCard('lab','Deck Lab','Report card with grades, bracket, mana maths, simulation, synergy map, card-by-card verdicts and upgrades.',decks.length?decks.length+' saved deck'+(decks.length>1?'s':''):'Start with the demo deck','lab'),
-    modCard('coll','Collection',st.n?fmtN(st.n)+' cards worth '+fmt$(st.v):'Track cards, value and trades','collection'),
-    modCard('table','Table',games.length?games.length+' game'+(games.length>1?'s':'')+' logged':'Life, commander damage and clocks','table'),
-    modCard('rules','Rules','Walkthroughs, calculators, glossary, formats, brackets, policy and a judge quiz','rules')));
-  const recent=h('div',{class:'grid g2'});
-  recent.append(card('Your decks',decks.length?h('div',{class:'stack',style:'gap:0'},decks.slice(0,6).map(d=>h('div',{class:'cardrow',style:'grid-template-columns:minmax(0,1fr) auto auto',onclick:()=>{LAB.text=d.text;LAB.commander=d.commander||'';LAB.name=d.name;LAB.deckId=d.id;LAB.A=null;go('lab');setTimeout(()=>labAnalyze(),60)}},h('span',{class:'nm'},h('b',{},d.name),h('span',{class:'dim'},'  '+(d.commander||''))),d.summary?h('span',{class:'chip gold'},'B'+d.summary.bracket):h('span'),d.summary?h('span',{class:'chip'},'Power '+d.summary.power):h('span')))):h('div',{class:'empty'},h('h4',{},'No decks saved'),h('div',{},'Open Deck Lab, load the bundled demo and see what the analysis looks like.'),h('div',{style:'margin-top:12px'},h('button',{class:'btn primary',onclick:()=>go('lab')},'Open Deck Lab')))));
-  const hist=c.history.map(x=>x.v);
-  recent.append(card('Collection value',st.n?h('div',{class:'stack'},h('div',{class:'row'},h('b',{style:'font:600 26px var(--f-display)'},fmt$(st.v)),hist.length>1?h('div',{html:sparkSVG(hist,180,40)}):h('span',{class:'hint'},'Trend appears after two days of snapshots.')),h('div',{class:'hint'},fmtN(st.n)+' cards across '+fmtN(st.u)+' prints.')):h('div',{class:'empty'},h('h4',{},'Nothing tracked yet'),h('div',{},'Import a CSV or backup, or search to add cards.'),h('div',{style:'margin-top:12px'},h('button',{class:'btn primary',onclick:()=>go('collection')},'Open Collection')))));
-  wrap.append(recent);
-  wrap.append(card('Data & privacy',h('div',{class:'stack'},h('div',{class:'muted'},'Decks, collection, game logs and settings live in this browser only. Card data and images come from Scryfall; nothing else leaves your device. Back up your collection from its page, and download game statistics as CSV from Table.'),h('div',{class:'hint'},'Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards of the Coast. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC. Card data and images courtesy of Scryfall.'))));
-  return wrap;
-}
 function modCard(ic,title,desc,sub,r){return h('a',{href:'#'+(r||ic),class:'card',style:'text-decoration:none;color:inherit;display:block'},h('div',{class:'body stack',style:'gap:8px'},h('div',{style:'color:var(--gold);width:28px;height:28px',html:iconHTML(ic).replace('<svg','<svg style="stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:28px;height:28px"')}),h('h3',{style:'font-size:17px'},title),h('div',{class:'muted',style:'font-size:13px'},desc),sub&&sub!==desc&&!MODULES[sub]?h('div',{class:'chip',style:'align-self:flex-start'},sub):null))}
 MODULES.home={render:homeView};
 
