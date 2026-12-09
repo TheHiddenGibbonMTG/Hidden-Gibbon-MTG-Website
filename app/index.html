@@ -3300,15 +3300,17 @@ function deckLibraryBox(onOpen){
   const box=h('div',{class:'stack'});const list=h('div',{class:'stack',style:'gap:0'});
   const keep=()=>{try{Store.set('hg.libsort.v1',{sort:LIBS.sort,asc:LIBS.asc})}catch(e){}};
   const asc=()=>LIBS.asc==null?deckSortAsc(LIBS.sort):LIBS.asc;
-  const q=h('input',{type:'search',placeholder:'Filter by name or commander','aria-label':'Filter library',value:LIBS.q,oninput:e=>{LIBS.q=e.target.value.toLowerCase();fill()}});
+  /* typing only shows or hides rows that are already built; a short pause keeps fast typing smooth on phones */
+  let qT=0;const q=h('input',{type:'search',placeholder:'Filter by name or commander','aria-label':'Filter library',value:LIBS.q,oninput:e=>{LIBS.q=e.target.value.toLowerCase();clearTimeout(qT);qT=setTimeout(fill,120)}});
+  let libCache=null;const rowCache=new Map();
   const sel=h('select',{'aria-label':'Sort library',onchange:e=>{LIBS.sort=e.target.value;LIBS.asc=null;keep();dirBtn.textContent=asc()?'A to Z / low to high':'Best first / high to low';fill()}},DECK_SORTS.map(([k,l])=>h('option',{value:k,selected:k===LIBS.sort},l)));
   const dirBtn=h('button',{class:'btn sm',title:'Reverse the order',onclick:()=>{LIBS.asc=!asc();keep();dirBtn.textContent=asc()?'A to Z / low to high':'Best first / high to low';fill()}},asc()?'A to Z / low to high':'Best first / high to low');
-  const fill=()=>{list.innerHTML='';let lib=loadDeckLib();const n=lib.length;
+  const fill=()=>{list.innerHTML='';let lib=libCache||(libCache=loadDeckLib());const n=lib.length;
     if(LIBS.q)lib=lib.filter(d=>(d.name||'').toLowerCase().includes(LIBS.q)||(d.commander||'').toLowerCase().includes(LIBS.q));
     lib=deckSort(lib,LIBS.sort,asc());
     if(!lib.length){list.append(h('div',{class:'empty'},h('h4',{},n?'No decks match':'No saved decks yet'),n?'Try a different filter.':'Analyze a list, then choose Save to library to keep it here.'));return}
-    lib.forEach(d=>list.append(deckRow(d,paint,onOpen||openDeck)))};
-  const paint=()=>{box.innerHTML='';const lib=loadDeckLib();
+    const frag=document.createDocumentFragment();for(const d of lib){let r=rowCache.get(d.id);if(!r){r=deckRow(d,paint,onOpen||openDeck);rowCache.set(d.id,r)}frag.append(r)}list.append(frag)};
+  const paint=()=>{box.innerHTML='';libCache=null;rowCache.clear();const lib=libCache=loadDeckLib();
     if(!lib.length){box.append(h('div',{class:'empty'},h('h4',{},'No saved decks yet'),'Analyze a list, then choose Save to library to keep it here.'));return}
     box.append(h('div',{class:'row',style:'gap:8px'},h('div',{style:'flex:1;min-width:160px'},q),sel,dirBtn),h('div',{class:'row',style:'gap:8px'},hgRateButton(paint),h('span',{class:'hint'},'Re-analyzes every deck, so it takes a moment for big libraries.')),list);fill()};
   paint();return box;
@@ -6972,7 +6974,9 @@ function tabMind(A){
   const ver=(m.ver[key]||[]);
   wrap.append(card('This deck over time',ver.length>1?h('div',{class:'stack'},h('div',{html:sparkSVG(ver.map(v=>v.overall),260,44)}),h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},...['When','Score','Power','Lands','Ramp','Removal'].map(t=>h('th',{},t)))),h('tbody',{},...ver.slice(-8).reverse().map(v=>h('tr',{},h('td',{},new Date(v.t).toLocaleDateString()),h('td',{class:'num'},String(v.overall)),h('td',{class:'num'},String(v.power)),h('td',{class:'num'},String(v.f.lands)),h('td',{class:'num'},String(v.f.ramp)),h('td',{class:'num'},String(v.f.removal)))))))):h('div',{class:'empty'},ver.length?'One version recorded. Change the list and analyze again to see how the score moves.':'Analyze this deck again after changes and the score history builds here.')));
   /* what wins */
-  const byDeck=new Map();for(const g of games){const nm=norm(deckNameByKey(g.key,g.name));let x=byDeck.get(nm);if(!x){x={name:deckNameByKey(g.key,g.name),w:0,n:0};byDeck.set(nm,x)}x.n++;if(g.win)x.w++}
+  /* deck names looked up once (each lookup reads the whole collection) */
+  const dn=new Map(deckOptions().map(o=>[o.key,o.name]));const nameOf=g=>dn.get(g.key)||g.name||g.key;
+  const byDeck=new Map();for(const g of games){const nm=norm(nameOf(g));let x=byDeck.get(nm);if(!x){x={name:nameOf(g),w:0,n:0};byDeck.set(nm,x)}x.n++;if(g.win)x.w++}
   const withF=[];for(const [nm,x] of byDeck){const d=Object.values(m.decks).find(z=>norm(z.name)===nm||norm(z.cmdr)===nm);if(d&&x.n>=3)withF.push({x,f:d.f})}
   const win=h('div',{class:'stack'});
   if(withF.length<4)win.append(h('p',{class:'muted',style:'margin:0'},'Needs at least 4 analyzed decks with 3 or more logged games each before it says anything about what wins. You have '+withF.length+' so far. Log games on the Table and pick the deck for each seat.'));
@@ -9022,7 +9026,6 @@ function deckOptions(){
   for(const d of (loadColl().decks||[]))out.push({key:'col:'+(d.id||d.name),name:d.name,commander:d.commander||'',src:'Decklist'});
   return out;
 }
-function deckNameByKey(key,fb){const o=deckOptions().find(x=>x.key===key);return o?o.name:(fb||key)}
 async function assignDeck(p,key){
   if(!key){p.deckKey='';p.deckName='';return}
   const o=deckOptions().find(x=>x.key===key);if(!o)return;p.deckKey=key;p.deckName=o.name;
@@ -9165,16 +9168,21 @@ function finishGame(){
     T=freshT(T.n,T.players,{start:T.opts.start,opts:T.opts});T.players.forEach((p,i)=>{ensureP(p);if(keep[i]){p.deckKey=keep[i].deckKey;p.deckName=keep[i].deckName}});T.log=[];T.firstIdx=0;saveT();paintTable()}
 }
 /* ---- deck stats from the game log ---- */
-function allDeckGames(){
-  const out=[];const opts=deckOptions();
+function allDeckGames(opts){
+  const out=[];opts=opts||deckOptions();
   for(const g of Store.get(K.games,[])){for(const p of g.players){const key=p.deckKey||(p.commander?'cmd:'+p.commander:'');if(!key)continue;out.push({key,name:p.deckName||p.commander||key,commander:p.commander,win:g.winner===p.name,life:p.life,turns:g.turns,t:g.t,n:g.n||g.players.length,order:p.order||0,ms:g.ms,kind:'pod'})}}
   for(const g of Store.get(K.cxg,[])){for(const [pl,dk] of [[g.p1,g.d1],[g.p2,g.d2]]){if(!dk)continue;const o=opts.find(x=>x.name.toLowerCase()===dk.toLowerCase());out.push({key:o?o.key:'name:'+dk.toLowerCase(),name:dk,commander:'',win:g.winner===pl&&(g.wdeck||'')===dk,life:null,turns:g.turns,t:g.t,n:2,order:0,ms:0,kind:'1v1'})}}
   return out;
 }
+/* Reading the collection, the library and the game logs is slow on phones with big collections, and the deck library asks for
+   every row. So the table is worked out once and reused until the current task ends (anything saved later is seen next time). */
+let _deckStatCache=null;
 function deckStatTable(){
-  const m=new Map();const opts=deckOptions();
-  for(const r of allDeckGames()){let x=m.get(r.key);if(!x){x={key:r.key,name:deckNameByKey(r.key,r.name),commander:r.commander,rows:[]};m.set(r.key,x)}x.rows.push(r)}
-  return [...m.values()].map(x=>{x.rows.sort((a,b)=>a.t-b.t);const g=x.rows.length,w=x.rows.filter(r=>r.win).length;const wr=x.rows.filter(r=>r.win);return Object.assign(x,{g,w,rate:g?w/g:0,avgTurns:(()=>{const t=x.rows.filter(r=>r.turns>0);return t.length?t.reduce((s,r)=>s+r.turns,0)/t.length:0})(),winTurns:(()=>{const t=wr.filter(r=>r.turns>0);return t.length?t.reduce((s,r)=>s+r.turns,0)/t.length:null})(),form:x.rows.slice(-10).map(r=>r.win)})}).sort((a,b)=>b.g-a.g||b.rate-a.rate);
+  if(_deckStatCache)return _deckStatCache;
+  const m=new Map();const opts=deckOptions();const names=new Map(opts.map(o=>[o.key,o.name]));
+  for(const r of allDeckGames(opts)){let x=m.get(r.key);if(!x){x={key:r.key,name:names.get(r.key)||r.name||r.key,commander:r.commander,rows:[]};m.set(r.key,x)}x.rows.push(r)}
+  _deckStatCache=[...m.values()].map(x=>{x.rows.sort((a,b)=>a.t-b.t);const g=x.rows.length,w=x.rows.filter(r=>r.win).length;const wr=x.rows.filter(r=>r.win);return Object.assign(x,{g,w,rate:g?w/g:0,avgTurns:(()=>{const t=x.rows.filter(r=>r.turns>0);return t.length?t.reduce((s,r)=>s+r.turns,0)/t.length:0})(),winTurns:(()=>{const t=wr.filter(r=>r.turns>0);return t.length?t.reduce((s,r)=>s+r.turns,0)/t.length:null})(),form:x.rows.slice(-10).map(r=>r.win)})}).sort((a,b)=>b.g-a.g||b.rate-a.rate);
+  setTimeout(()=>{_deckStatCache=null},0);return _deckStatCache;
 }
 function deckLogged(key){const x=deckStatTable().find(d=>d.key===key);return x?{g:x.g,w:x.w}:{g:0,w:0}}
 function deckDetailStats(x){
