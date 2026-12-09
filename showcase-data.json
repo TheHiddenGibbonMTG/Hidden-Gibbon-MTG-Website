@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "ImqWLOWQxrQ",
+      "title": "Gibbon's Card of the Day | Armageddon Clock | Episode 346 | MTG",
+      "published": "2026-12-09T06:00:01+00:00",
+      "url": "https://www.youtube.com/watch?v=ImqWLOWQxrQ",
+      "image": "https://i.ytimg.com/vi/ImqWLOWQxrQ/hqdefault.jpg"
+    },
+    {
       "id": "3TDHASkpGu4",
       "title": "STAR WARS IS COMING TO MAGIC!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! (I'm so excited!!)",
       "published": "2026-12-08T18:29:57+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-12-05T18:00:31+00:00",
       "url": "https://www.youtube.com/watch?v=MRLv4_jkDxQ",
       "image": "https://i.ytimg.com/vi/MRLv4_jkDxQ/hqdefault.jpg"
-    },
-    {
-      "id": "4Y_eIxRrjAs",
-      "title": "Drizzt Do’Urden | Counters | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-05T18:00:25+00:00",
-      "url": "https://www.youtube.com/watch?v=4Y_eIxRrjAs",
-      "image": "https://i.ytimg.com/vi/4Y_eIxRrjAs/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-08T18:49:55.011966+00:00"
+  "updated_at": "2026-12-09T11:43:18.527413+00:00"
 }
