@@ -3943,6 +3943,16 @@ function tabBling(){
 /* ===== Collection v4: price history for collection, decks and single cards ===== */
 const PH_MAX=900;
 const TK={view:'coll',range:'30',deck:null,card:null,q:''};
+/* sortable column headers for the tracker tables; the choice is remembered (hg.trksort.v1). Tap a header to sort by it, tap again to flip it. */
+const TKS=(()=>{let v=null;try{v=Store.get('hg.trksort.v1',null)}catch(e){}return Object.assign({deck:null,card:null},v||{})})();
+function tkSortTh(tbl,label,key,cls,repaint){const s=TKS[tbl];const on=s&&s.k===key;const dir=on?(s.asc?'ascending':'descending'):'none';
+  return h('th',{class:(cls||'')+' tk-sort'+(on?' on':''),'aria-sort':dir},h('button',{type:'button',title:'Sort by '+label.toLowerCase(),onclick:()=>{
+    /* first tap: names A to Z, numbers biggest first; next tap flips it */
+    TKS[tbl]=on?{k:key,asc:!s.asc}:{k:key,asc:key==='name'};try{Store.set('hg.trksort.v1',TKS)}catch(e){}repaint()}},label,h('span',{class:'tk-arr','aria-hidden':'true'},on?(s.asc?'▲':'▼'):'↕')))}
+function tkSort(list,tbl,val){const s=TKS[tbl];if(!s)return list;const dir=s.asc?1:-1;
+  return list.map((x,i)=>({x,i,v:val(x,s.k)})).sort((a,b)=>{const A=a.v,B=b.v;if(A==null&&B==null)return a.i-b.i;if(A==null)return 1;if(B==null)return -1;
+    if(typeof A==='string')return dir*A.localeCompare(B)||a.i-b.i;return dir*(A-B)||a.i-b.i}).map(z=>z.x)}
+(function(){const st=document.createElement('style');st.id='hg-tksort';st.textContent='.tk-sort button{all:unset;cursor:pointer;display:inline-flex;gap:5px;align-items:center;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}.tk-sort button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}.tk-sort.r button{justify-content:flex-end}.tk-arr{font-size:9px;opacity:.45}.tk-sort.on .tk-arr{opacity:1;color:var(--gold)}.tk-sort.on button{color:var(--fg)}';document.head.append(st)})();
 function phToday(){return localDay()}
 function phFd(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function phPush(arr,day,v){if(!(v>0))return false;const last=arr[arr.length-1];/* >=: a point saved earlier under the next UTC day is today's point */if(last&&last[0]>=day){if(last[1]===v)return false;last[1]=v;return true}arr.push([day,v]);if(arr.length>PH_MAX)arr.shift();return true}
@@ -4031,7 +4041,11 @@ function trkDecks(c){
       card('Deck value over time',h('div',{class:'stack'},phChart(pts,{label:d.name+' value'}),h('div',{class:'hint'},all.length+' day'+(all.length===1?'':'s')+' tracked since this deck was saved.'+(dv.miss?' '+dv.miss+' card'+(dv.miss===1?'':'s')+' without a known price are counted as $0.':'')))),
       card('Where the value sits',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{class:'r'},'Qty'),h('th',{class:'r'},'Each'),h('th',{class:'r'},'Total'))),h('tbody',{},...dv.rows.filter(r=>r.price).sort((a,b)=>b.line-a.line).slice(0,40).map(r=>h('tr',{},h('td',{},h('a',{href:'#',onclick:e=>{e.preventDefault();showCard(r.name)}},r.name)),h('td',{class:'r num'},String(r.qty)),h('td',{class:'r num'},fmt$(r.price)),h('td',{class:'r num'},fmt$(r.line)))))))));
     return box}TK.deck=null}
-  box.append(card('Deck values',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Deck'),h('th',{},'Trend'),h('th',{class:'r'},'Value'),h('th',{class:'r'},'Change'),h('th',{class:'r'},'Days'))),h('tbody',{},...decks.map(d=>{const all=toPts((c.dh||{})[d.key]),pts=inRange(all,TK.range);return h('tr',{style:'cursor:pointer',onclick:()=>{TK.deck=d.key;paintCollTab()}},h('td',{},h('b',{},d.name),h('span',{class:'chip',style:'margin-left:8px'},d.src)),h('td',{},spark(pts)),h('td',{class:'r num'},fmt$(deckValue(c,d).v)),h('td',{class:'r'},dChip(phDelta(pts))),h('td',{class:'r num'},String(all.length)))}))))));
+  /* each deck's numbers worked out once, then sorted by the chosen column (Trend = % change, Change = $ change) */
+  let rows=decks.map(d=>{const all=toPts((c.dh||{})[d.key]),pts=inRange(all,TK.range);return {d,all,pts,v:deckValue(c,d).v,dl:phDelta(pts)}});
+  rows=tkSort(rows,'deck',(r,k)=>k==='name'?String(r.d.name||'').toLowerCase():k==='trend'?(r.dl?r.dl.pct:null):k==='value'?r.v:k==='change'?(r.dl?r.dl.abs:null):k==='days'?r.all.length:null);
+  const th=(l,k,cls)=>tkSortTh('deck',l,k,cls,paintCollTab);
+  box.append(card('Deck values',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},th('Deck','name'),th('Trend','trend'),th('Value','value','r'),th('Change','change','r'),th('Days','days','r'))),h('tbody',{},...rows.map(({d,all,pts,v,dl})=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.deck=d.key;paintCollTab()}},h('td',{},h('b',{},d.name),h('span',{class:'chip',style:'margin-left:8px'},d.src)),h('td',{},spark(pts)),h('td',{class:'r num'},fmt$(v)),h('td',{class:'r'},dChip(dl)),h('td',{class:'r num'},String(all.length)))))))));
   return box;
 }
 function trkCards(c){
@@ -4044,7 +4058,10 @@ function trkCards(c){
   const out=h('div',{});
   function fill(){out.innerHTML='';const qq=TK.q.trim().toLowerCase();let list=rows.filter(r=>!qq||r.x.name.toLowerCase().includes(qq));
     list=list.map(r=>{const p=inRange(r.all,TK.range);return Object.assign({p,d:phDelta(p)},r)}).sort((a,b)=>Math.abs(b.d?b.d.abs*b.x.qty:0)-Math.abs(a.d?a.d.abs*a.x.qty:0)||(b.x.price||0)*b.x.qty-(a.x.price||0)*a.x.qty);
-    out.append(h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{},'Trend'),h('th',{class:'r'},'Price'),h('th',{class:'r'},'Change'),h('th',{class:'r'},'Days'))),h('tbody',{},...list.slice(0,80).map(r=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.card=cardKey(r.x);paintCollTab()}},h('td',{},r.x.name,r.x.finish!=='nonfoil'?h('span',{class:'tag',style:'margin-left:6px'},r.x.finish):null),h('td',{},spark(r.p)),h('td',{class:'r num'},fmt$(r.x.price)),h('td',{class:'r'},dChip(r.d)),h('td',{class:'r num'},String(r.all.length))))))),list.length>80?h('div',{class:'hint'},'Showing 80 of '+list.length+'. Search to narrow it down.'):null)}
+    /* with no column chosen: biggest movers first (as before) */
+    list=tkSort(list,'card',(r,k)=>k==='name'?String(r.x.name||'').toLowerCase():k==='trend'?(r.d?r.d.pct:null):k==='price'?(r.x.price||0):k==='change'?(r.d?r.d.abs:null):k==='days'?r.all.length:null);
+    const th=(l,k,cls)=>tkSortTh('card',l,k,cls,fill);
+    out.append(h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},th('Card','name'),th('Trend','trend'),th('Price','price','r'),th('Change','change','r'),th('Days','days','r'))),h('tbody',{},...list.slice(0,80).map(r=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.card=cardKey(r.x);paintCollTab()}},h('td',{},r.x.name,r.x.finish!=='nonfoil'?h('span',{class:'tag',style:'margin-left:6px'},r.x.finish):null),h('td',{},spark(r.p)),h('td',{class:'r num'},fmt$(r.x.price)),h('td',{class:'r'},dChip(r.d)),h('td',{class:'r num'},String(r.all.length))))))),list.length>80?h('div',{class:'hint'},'Showing 80 of '+list.length+'. Search to narrow it down.'):null)}
   fill();box.append(q,out);return box;
 }
 
