@@ -1,6 +1,27 @@
 {
   "videos": [
     {
+      "id": "KL6TYR0zD1I",
+      "title": "The Borg Queen | Blink, ETB | MTG Commander Deck Tech | Episode 279",
+      "published": "2026-12-10T18:00:30+00:00",
+      "url": "https://www.youtube.com/watch?v=KL6TYR0zD1I",
+      "image": "https://i.ytimg.com/vi/KL6TYR0zD1I/hqdefault.jpg"
+    },
+    {
+      "id": "jB_5XRw-A8E",
+      "title": "The Borg Queen | Gibbon's Commander of the Day | #MTG #EDH #Commander",
+      "published": "2026-12-10T18:00:13+00:00",
+      "url": "https://www.youtube.com/watch?v=jB_5XRw-A8E",
+      "image": "https://i.ytimg.com/vi/jB_5XRw-A8E/hqdefault.jpg"
+    },
+    {
+      "id": "IidbFevS_uU",
+      "title": "Gibbon's Card of the Day | Swans of Bryn Argoll | Episode 347 | #MTG",
+      "published": "2026-12-10T06:00:02+00:00",
+      "url": "https://www.youtube.com/watch?v=IidbFevS_uU",
+      "image": "https://i.ytimg.com/vi/IidbFevS_uU/hqdefault.jpg"
+    },
+    {
       "id": "hrUrHiGCKag",
       "title": "Hadrian, Builder of Frontiers | Historical Commander | #MTG #CustomCommander #EDH #Commander",
       "published": "2026-12-09T23:00:39+00:00",
@@ -83,29 +104,8 @@
       "published": "2026-12-07T18:00:33+00:00",
       "url": "https://www.youtube.com/watch?v=oikMxbk_FdY",
       "image": "https://i.ytimg.com/vi/oikMxbk_FdY/hqdefault.jpg"
-    },
-    {
-      "id": "DZVgjNTnGLA",
-      "title": "Mohiam, Imperial Truthsayer | Gibbon's Commander of the Day | #MTG #EDH #Commander",
-      "published": "2026-12-07T18:00:09+00:00",
-      "url": "https://www.youtube.com/watch?v=DZVgjNTnGLA",
-      "image": "https://i.ytimg.com/vi/DZVgjNTnGLA/hqdefault.jpg"
-    },
-    {
-      "id": "KagDyAgz6Ms",
-      "title": "Gibbon's Card of the Day | Feroz's Ban | Episode 344 | #MTG",
-      "published": "2026-12-07T06:00:31+00:00",
-      "url": "https://www.youtube.com/watch?v=KagDyAgz6Ms",
-      "image": "https://i.ytimg.com/vi/KagDyAgz6Ms/hqdefault.jpg"
-    },
-    {
-      "id": "1Mala3bDOqU",
-      "title": "Dack Fayden, Helping Hand | Gibbon's Commander of the Day | Viewer Request",
-      "published": "2026-12-06T18:00:30+00:00",
-      "url": "https://www.youtube.com/watch?v=1Mala3bDOqU",
-      "image": "https://i.ytimg.com/vi/1Mala3bDOqU/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-10T03:22:49.257683+00:00"
+  "updated_at": "2026-12-10T23:10:22.255216+00:00"
 }
