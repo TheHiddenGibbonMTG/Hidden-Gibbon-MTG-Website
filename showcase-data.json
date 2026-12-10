@@ -1,6 +1,34 @@
 {
   "videos": [
     {
+      "id": "hrUrHiGCKag",
+      "title": "Hadrian, Builder of Frontiers | Historical Commander | #MTG #CustomCommander #EDH #Commander",
+      "published": "2026-12-09T23:00:39+00:00",
+      "url": "https://www.youtube.com/watch?v=hrUrHiGCKag",
+      "image": "https://i.ytimg.com/vi/hrUrHiGCKag/hqdefault.jpg"
+    },
+    {
+      "id": "rSa-zGnxbt4",
+      "title": "Hadrian, Builder of Frontiers | Historical Commanders | MTG Commander Custom Deck Tech | Episode 21",
+      "published": "2026-12-09T23:00:21+00:00",
+      "url": "https://www.youtube.com/watch?v=rSa-zGnxbt4",
+      "image": "https://i.ytimg.com/vi/rSa-zGnxbt4/hqdefault.jpg"
+    },
+    {
+      "id": "NbQUPv0fhzo",
+      "title": "Ulalek, Fused Atrocity | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-09T18:00:34+00:00",
+      "url": "https://www.youtube.com/watch?v=NbQUPv0fhzo",
+      "image": "https://i.ytimg.com/vi/NbQUPv0fhzo/hqdefault.jpg"
+    },
+    {
+      "id": "az_pGPQD2hk",
+      "title": "Ulalek, Fused Atrocity | Eldrazi, Landfall | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-09T18:00:06+00:00",
+      "url": "https://www.youtube.com/watch?v=az_pGPQD2hk",
+      "image": "https://i.ytimg.com/vi/az_pGPQD2hk/hqdefault.jpg"
+    },
+    {
       "id": "ImqWLOWQxrQ",
       "title": "Gibbon's Card of the Day | Armageddon Clock | Episode 346 | MTG",
       "published": "2026-12-09T06:00:01+00:00",
@@ -76,36 +104,8 @@
       "published": "2026-12-06T18:00:30+00:00",
       "url": "https://www.youtube.com/watch?v=1Mala3bDOqU",
       "image": "https://i.ytimg.com/vi/1Mala3bDOqU/hqdefault.jpg"
-    },
-    {
-      "id": "3Hn1KA0dQrA",
-      "title": "Dack Fayden, Helping Hand | Goad, Blink | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-06T18:00:27+00:00",
-      "url": "https://www.youtube.com/watch?v=3Hn1KA0dQrA",
-      "image": "https://i.ytimg.com/vi/3Hn1KA0dQrA/hqdefault.jpg"
-    },
-    {
-      "id": "sJQYDIMSG-A",
-      "title": "Commander Deck Doctor and Arena Stream | Hidden Gibbon MTG",
-      "published": "2026-12-06T15:40:31+00:00",
-      "url": "https://www.youtube.com/watch?v=sJQYDIMSG-A",
-      "image": "https://i.ytimg.com/vi/sJQYDIMSG-A/hqdefault.jpg"
-    },
-    {
-      "id": "dvoEmbVH8dg",
-      "title": "Gibbon's Card of the Day | Temporal Distortion | Episode 343 | #MTG",
-      "published": "2026-12-06T06:00:23+00:00",
-      "url": "https://www.youtube.com/watch?v=dvoEmbVH8dg",
-      "image": "https://i.ytimg.com/vi/dvoEmbVH8dg/hqdefault.jpg"
-    },
-    {
-      "id": "MRLv4_jkDxQ",
-      "title": "Drizzt Do'Urden | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
-      "published": "2026-12-05T18:00:31+00:00",
-      "url": "https://www.youtube.com/watch?v=MRLv4_jkDxQ",
-      "image": "https://i.ytimg.com/vi/MRLv4_jkDxQ/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-09T11:43:18.527413+00:00"
+  "updated_at": "2026-12-10T03:22:49.257683+00:00"
 }
