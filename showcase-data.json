@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "b4RKGXyAUJM",
+      "title": "Gibbon's Card of the Day | Book Burning | Episode 348",
+      "published": "2026-12-11T06:00:28+00:00",
+      "url": "https://www.youtube.com/watch?v=b4RKGXyAUJM",
+      "image": "https://i.ytimg.com/vi/b4RKGXyAUJM/hqdefault.jpg"
+    },
+    {
+      "id": "YmKOwNpW67M",
+      "title": "Rating every set in 2026 | Hidden Gibbon MTG Discussion",
+      "published": "2026-12-10T23:00:25+00:00",
+      "url": "https://www.youtube.com/watch?v=YmKOwNpW67M",
+      "image": "https://i.ytimg.com/vi/YmKOwNpW67M/hqdefault.jpg"
+    },
+    {
       "id": "KL6TYR0zD1I",
       "title": "The Borg Queen | Blink, ETB | MTG Commander Deck Tech | Episode 279",
       "published": "2026-12-10T18:00:30+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-08T00:00:32+00:00",
       "url": "https://www.youtube.com/watch?v=1-HVMadpyaA",
       "image": "https://i.ytimg.com/vi/1-HVMadpyaA/hqdefault.jpg"
-    },
-    {
-      "id": "593RLA4zw-A",
-      "title": "Magic for the Working Class | Judith, Carnage Connoisseur | $67 | #MTG #EDH #BudgetCommander",
-      "published": "2026-12-08T00:00:01+00:00",
-      "url": "https://www.youtube.com/watch?v=593RLA4zw-A",
-      "image": "https://i.ytimg.com/vi/593RLA4zw-A/hqdefault.jpg"
-    },
-    {
-      "id": "oikMxbk_FdY",
-      "title": "Mohiam, Imperial Truthsayer | Control, Drain | MTG Commander Deck Tech | Episode 278",
-      "published": "2026-12-07T18:00:33+00:00",
-      "url": "https://www.youtube.com/watch?v=oikMxbk_FdY",
-      "image": "https://i.ytimg.com/vi/oikMxbk_FdY/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-10T23:10:22.255216+00:00"
+  "updated_at": "2026-12-11T15:26:15.839249+00:00"
 }
