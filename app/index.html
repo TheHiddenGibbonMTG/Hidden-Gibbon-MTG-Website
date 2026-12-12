@@ -3489,8 +3489,10 @@ const FORMATS=['Commander','Standard','Pioneer','Modern','Legacy','Vintage','Pau
 function loadDecks(){const c=loadColl();c.decks=(c.decks||[]).map(d=>Object.assign({id:d.id||uid(),format:'Commander',commander:'',wins:0,losses:0,notes:'',ci:[],updated:Date.now()},d,{cards:cmdDedupe((d.cards||[]).map(x=>({...x})))}));return c}
 function parseCardsText(t){const p=A_.parseDeckList(t);const out=[];let cmd='';for(const e of p.entries){if(e.section==='commander'&&!cmd)cmd=e.name;const o={name:e.name,qty:e.qty,section:e.section};if(e.set){o.set=e.set;o.cn=e.cn}if(e.foil)o.foil=true;out.push(o)}cmdDedupe(out);return {cards:out,commander:cmd||p.commanders[0]||'',commander2:p.commanders[1]||''}}
 function deckText(d){const L=x=>x.qty+' '+x.name+(x.set&&x.cn?' ('+String(x.set).toUpperCase()+') '+x.cn+(x.foil?' *F*':''):'');const cm=d.cards.filter(x=>x.section==='commander').map(L);const rest=d.cards.filter(x=>x.section!=='commander'&&x.section!=='side').map(L);const sd=d.cards.filter(x=>x.section==='side').map(L);return (cm.length?'Commander\n'+cm.join('\n')+'\n\nDeck\n':'')+rest.join('\n')+(sd.length?'\n\nSideboard\n'+sd.join('\n'):'')}
-/* One physical copy can only sit in one deck. Owned copies are handed out deck by deck, most complete deck first (ties: the order of your list), so decks that
-   are already complete stay complete and only the leftovers count for the rest. "Share cards between decks" (Owned vs missing window) turns this off. */
+/* One physical copy can only sit in one deck. Owned copies are handed out deck by deck, and the decks you already had come first: a deck added
+   later only gets the copies left over, so adding a deck never takes cards out of your other decks.
+   Order: decks from before 6.23 (no "created" time) in their old order (most complete first, then the order of your list),
+   then newer decks oldest first. "Share cards between decks" (Owned vs missing window) turns all of this off. */
 /* a deck's identity: its id, or (for old decks saved without one) its name and card list, so a deck can never mistake its own cards for another deck's */
 function deckKey(d){return d.id||('k:'+(d.name||'')+'|'+(d.cards||[]).map(x=>(x.qty||0)+(x.section||'')+x.name).join(',').slice(0,600))}
 const dkCanon=n=>{let t=String(n||'');try{const k=SF.peek(t);if(k&&k.name)t=k.name}catch(e){}return looseKey(t.split('//')[0])};
@@ -3504,11 +3506,15 @@ function deckAlloc(){
   const sig=decks.length+':'+decks.reduce((n,d)=>n+(d.cards||[]).length,0)+':'+(c.cards||[]).length+':'+(c.cards||[]).reduce((n,x)=>n+(x.qty||0),0)+':'+decks.map(d=>(d.cards||[]).reduce((n,x)=>n+(x.qty||0),0)).join(',');
   if(_dkAlloc&&sig===_dkAllocSig&&Date.now()-_dkAlloc.t<4000)return _dkAlloc.m;
   const owned=ownedMap();const canon=dkCanon;
-  const raw=decks.map((d,i)=>{let need=0,have=0;for(const x of (d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;need+=x.qty||0;have+=Math.min(ownedOf(owned,x.name),x.qty||0)}return {d,i,pct:need?have/need:1}});
-  raw.sort((a,b)=>b.pct-a.pct||a.i-b.i);
+  const raw=decks.map((d,i)=>{let need=0,have=0;for(const x of (d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;need+=x.qty||0;have+=Math.min(ownedOf(owned,x.name),x.qty||0)}return {d,i,pct:need?have/need:1,at:deckCreated(d)}});
+  raw.sort((a,b)=>{if(!a.at&&!b.at)return b.pct-a.pct||a.i-b.i;if(!a.at!==!b.at)return a.at?1:-1;return a.at-b.at||a.i-b.i});
   const left=new Map(),out=new Map();
   for(const r of raw){const m=new Map();for(const x of (r.d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;const k=canon(x.name);if(!left.has(k))left.set(k,ownedOf(owned,x.name));const want=x.qty||0,got=Math.min(want,left.get(k));left.set(k,left.get(k)-got);m.set(k,(m.get(k)||0)+got)}out.set(deckKey(r.d),m)}
-  _dkAllocSig=sig;_dkAllocRaw=rawNow;_dkAlloc={t:Date.now(),m:out};return out}
+  _dkAllocSig=sig;_dkAllocRaw=rawNow;_dkAlloc={t:Date.now(),m:out,order:raw.map(r=>deckKey(r.d))};return out}
+/* the order decks get first pick of your copies (deck keys) */
+function deckAllocOrder(){deckAlloc();return (_dkAlloc&&_dkAlloc.order)||[]}
+/* when a deck joined your collection: its own time, or for Deck Builder decks saved before that was recorded, the builder's time */
+function deckCreated(d){if(d.created)return d.created;if(d.fromBuilder){try{const b=(Store.get('hg.builder.v1',{})||{}).decks||[];const x=b.find(z=>z.collId===d.id);if(x&&x.created)return x.created}catch(e){}return d.updated||1}return 0}
 function deckStats(d){const owned=ownedMap();const share=deckShare();const al=share?null:deckAlloc().get(deckKey(d));const canon=dkCanon;
   let need=0,have=0,cost=0,unpriced=0;const rows=[];const seen=new Map();
   for(const x of d.cards){if(x.section==='side'||isBasicName(x.name))continue;const tot=ownedOf(owned,x.name);
@@ -3561,7 +3567,7 @@ function deckCard(d,refresh){
     h('div',{class:'row'},h('button',{class:'btn sm primary',onclick:()=>{LAB.text=deckText(d);LAB.commander=d.commander||'';LAB.commander2=d.commander2||'';LAB.format=d.format||'Auto';LAB.name=d.name;LAB.deckId=(libForColl(d)||{}).id||null;LAB.A=null;go('lab');setTimeout(()=>labAnalyze(),60)}},icon('lab'),'Analyze'),
       h('button',{class:'btn sm',onclick:()=>deckDetail(d)},'Owned vs missing'),h('button',{class:'btn sm',title:'Open in the Deck Builder',onclick:()=>bdOpenColl(d)},icon('build'),'Build'),h('button',{class:'btn sm',onclick:()=>editDeck(d)},'Edit'),
       h('button',{class:'btn sm','data-draft-toggle':d.id,onclick:()=>{const cc=loadDecks();const x=cc.decks.find(z=>z.id===d.id);if(x){x.draft=!x.draft;x.updated=Date.now();saveColl(cc);toast(x.draft?'Moved "'+x.name+'" to Under construction':'Marked "'+x.name+'" complete');refresh()}}},d.draft?'Mark complete':'Move to drafts'),
-      h('button',{class:'iconbtn',title:'Duplicate','aria-label':'Duplicate '+d.name,onclick:()=>{const cc=loadDecks();cc.decks.unshift(Object.assign({},d,{id:uid(),name:d.name+' copy',wins:0,losses:0,updated:Date.now()}));saveColl(cc);refresh()}},icon('copy')),
+      h('button',{class:'iconbtn',title:'Duplicate','aria-label':'Duplicate '+d.name,onclick:()=>{const cc=loadDecks();cc.decks.unshift(Object.assign({},d,{id:uid(),name:d.name+' copy',wins:0,losses:0,updated:Date.now(),created:Date.now()}));saveColl(cc);refresh()}},icon('copy')),
       h('button',{class:'iconbtn danger',title:'Delete','aria-label':'Delete '+d.name,onclick:function(){confirmInline(this,'Delete?',()=>{const u=undoSnap();const cc=loadDecks();cc.decks=cc.decks.filter(z=>z.id!==d.id);saveColl(cc);refresh();undoToast('Deleted '+d.name,u)})}},icon('trash')))));
 }
 function deckDetail(d){
@@ -3937,6 +3943,16 @@ function tabBling(){
 /* ===== Collection v4: price history for collection, decks and single cards ===== */
 const PH_MAX=900;
 const TK={view:'coll',range:'30',deck:null,card:null,q:''};
+/* sortable column headers for the tracker tables; the choice is remembered (hg.trksort.v1). Tap a header to sort by it, tap again to flip it. */
+const TKS=(()=>{let v=null;try{v=Store.get('hg.trksort.v1',null)}catch(e){}return Object.assign({deck:null,card:null},v||{})})();
+function tkSortTh(tbl,label,key,cls,repaint){const s=TKS[tbl];const on=s&&s.k===key;const dir=on?(s.asc?'ascending':'descending'):'none';
+  return h('th',{class:(cls||'')+' tk-sort'+(on?' on':''),'aria-sort':dir},h('button',{type:'button',title:'Sort by '+label.toLowerCase(),onclick:()=>{
+    /* first tap: names A to Z, numbers biggest first; next tap flips it */
+    TKS[tbl]=on?{k:key,asc:!s.asc}:{k:key,asc:key==='name'};try{Store.set('hg.trksort.v1',TKS)}catch(e){}repaint()}},label,h('span',{class:'tk-arr','aria-hidden':'true'},on?(s.asc?'▲':'▼'):'↕')))}
+function tkSort(list,tbl,val){const s=TKS[tbl];if(!s)return list;const dir=s.asc?1:-1;
+  return list.map((x,i)=>({x,i,v:val(x,s.k)})).sort((a,b)=>{const A=a.v,B=b.v;if(A==null&&B==null)return a.i-b.i;if(A==null)return 1;if(B==null)return -1;
+    if(typeof A==='string')return dir*A.localeCompare(B)||a.i-b.i;return dir*(A-B)||a.i-b.i}).map(z=>z.x)}
+(function(){const st=document.createElement('style');st.id='hg-tksort';st.textContent='.tk-sort button{all:unset;cursor:pointer;display:inline-flex;gap:5px;align-items:center;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}.tk-sort button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}.tk-sort.r button{justify-content:flex-end}.tk-arr{font-size:9px;opacity:.45}.tk-sort.on .tk-arr{opacity:1;color:var(--gold)}.tk-sort.on button{color:var(--fg)}';document.head.append(st)})();
 function phToday(){return localDay()}
 function phFd(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function phPush(arr,day,v){if(!(v>0))return false;const last=arr[arr.length-1];/* >=: a point saved earlier under the next UTC day is today's point */if(last&&last[0]>=day){if(last[1]===v)return false;last[1]=v;return true}arr.push([day,v]);if(arr.length>PH_MAX)arr.shift();return true}
@@ -4025,7 +4041,11 @@ function trkDecks(c){
       card('Deck value over time',h('div',{class:'stack'},phChart(pts,{label:d.name+' value'}),h('div',{class:'hint'},all.length+' day'+(all.length===1?'':'s')+' tracked since this deck was saved.'+(dv.miss?' '+dv.miss+' card'+(dv.miss===1?'':'s')+' without a known price are counted as $0.':'')))),
       card('Where the value sits',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{class:'r'},'Qty'),h('th',{class:'r'},'Each'),h('th',{class:'r'},'Total'))),h('tbody',{},...dv.rows.filter(r=>r.price).sort((a,b)=>b.line-a.line).slice(0,40).map(r=>h('tr',{},h('td',{},h('a',{href:'#',onclick:e=>{e.preventDefault();showCard(r.name)}},r.name)),h('td',{class:'r num'},String(r.qty)),h('td',{class:'r num'},fmt$(r.price)),h('td',{class:'r num'},fmt$(r.line)))))))));
     return box}TK.deck=null}
-  box.append(card('Deck values',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Deck'),h('th',{},'Trend'),h('th',{class:'r'},'Value'),h('th',{class:'r'},'Change'),h('th',{class:'r'},'Days'))),h('tbody',{},...decks.map(d=>{const all=toPts((c.dh||{})[d.key]),pts=inRange(all,TK.range);return h('tr',{style:'cursor:pointer',onclick:()=>{TK.deck=d.key;paintCollTab()}},h('td',{},h('b',{},d.name),h('span',{class:'chip',style:'margin-left:8px'},d.src)),h('td',{},spark(pts)),h('td',{class:'r num'},fmt$(deckValue(c,d).v)),h('td',{class:'r'},dChip(phDelta(pts))),h('td',{class:'r num'},String(all.length)))}))))));
+  /* each deck's numbers worked out once, then sorted by the chosen column (Trend = % change, Change = $ change) */
+  let rows=decks.map(d=>{const all=toPts((c.dh||{})[d.key]),pts=inRange(all,TK.range);return {d,all,pts,v:deckValue(c,d).v,dl:phDelta(pts)}});
+  rows=tkSort(rows,'deck',(r,k)=>k==='name'?String(r.d.name||'').toLowerCase():k==='trend'?(r.dl?r.dl.pct:null):k==='value'?r.v:k==='change'?(r.dl?r.dl.abs:null):k==='days'?r.all.length:null);
+  const th=(l,k,cls)=>tkSortTh('deck',l,k,cls,paintCollTab);
+  box.append(card('Deck values',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},th('Deck','name'),th('Trend','trend'),th('Value','value','r'),th('Change','change','r'),th('Days','days','r'))),h('tbody',{},...rows.map(({d,all,pts,v,dl})=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.deck=d.key;paintCollTab()}},h('td',{},h('b',{},d.name),h('span',{class:'chip',style:'margin-left:8px'},d.src)),h('td',{},spark(pts)),h('td',{class:'r num'},fmt$(v)),h('td',{class:'r'},dChip(dl)),h('td',{class:'r num'},String(all.length)))))))));
   return box;
 }
 function trkCards(c){
@@ -4038,7 +4058,10 @@ function trkCards(c){
   const out=h('div',{});
   function fill(){out.innerHTML='';const qq=TK.q.trim().toLowerCase();let list=rows.filter(r=>!qq||r.x.name.toLowerCase().includes(qq));
     list=list.map(r=>{const p=inRange(r.all,TK.range);return Object.assign({p,d:phDelta(p)},r)}).sort((a,b)=>Math.abs(b.d?b.d.abs*b.x.qty:0)-Math.abs(a.d?a.d.abs*a.x.qty:0)||(b.x.price||0)*b.x.qty-(a.x.price||0)*a.x.qty);
-    out.append(h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{},'Trend'),h('th',{class:'r'},'Price'),h('th',{class:'r'},'Change'),h('th',{class:'r'},'Days'))),h('tbody',{},...list.slice(0,80).map(r=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.card=cardKey(r.x);paintCollTab()}},h('td',{},r.x.name,r.x.finish!=='nonfoil'?h('span',{class:'tag',style:'margin-left:6px'},r.x.finish):null),h('td',{},spark(r.p)),h('td',{class:'r num'},fmt$(r.x.price)),h('td',{class:'r'},dChip(r.d)),h('td',{class:'r num'},String(r.all.length))))))),list.length>80?h('div',{class:'hint'},'Showing 80 of '+list.length+'. Search to narrow it down.'):null)}
+    /* with no column chosen: biggest movers first (as before) */
+    list=tkSort(list,'card',(r,k)=>k==='name'?String(r.x.name||'').toLowerCase():k==='trend'?(r.d?r.d.pct:null):k==='price'?(r.x.price||0):k==='change'?(r.d?r.d.abs:null):k==='days'?r.all.length:null);
+    const th=(l,k,cls)=>tkSortTh('card',l,k,cls,fill);
+    out.append(h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},th('Card','name'),th('Trend','trend'),th('Price','price','r'),th('Change','change','r'),th('Days','days','r'))),h('tbody',{},...list.slice(0,80).map(r=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.card=cardKey(r.x);paintCollTab()}},h('td',{},r.x.name,r.x.finish!=='nonfoil'?h('span',{class:'tag',style:'margin-left:6px'},r.x.finish):null),h('td',{},spark(r.p)),h('td',{class:'r num'},fmt$(r.x.price)),h('td',{class:'r'},dChip(r.d)),h('td',{class:'r num'},String(r.all.length))))))),list.length>80?h('div',{class:'hint'},'Showing 80 of '+list.length+'. Search to narrow it down.'):null)}
   fill();box.append(q,out);return box;
 }
 
@@ -4444,7 +4467,12 @@ async function scryTest(){
 /* ---- lean storage: images that can be rebuilt from the card id are not stored ---- */
 function stripImgs(c){const f=x=>{if(x&&x.image&&x.id&&UUID5.test(x.id)&&/^https:\/\/cards\.scryfall\.io\//.test(x.image))delete x.image};(c.cards||[]).forEach(f);(c.wishlist||[]).forEach(f);(c.decks||[]).forEach(d=>(d.cards||[]).forEach(f))}
 let storeWarned=false;
-function saveColl(c){stripImgs(c);const ok=Store.set(K.coll,c);
+/* every deck new to the collection gets the time it arrived, so it never outranks your older decks for owned copies (see deckAlloc) */
+let _knownDeckIds=null;
+function stampNewDecks(c){if(!c||!Array.isArray(c.decks))return;
+  if(!_knownDeckIds){_knownDeckIds=new Set();try{const old=Store.get(K.coll,null);for(const d of ((old&&old.decks)||[]))if(d&&d.id!=null)_knownDeckIds.add(String(d.id))}catch(e){}}
+  const now=Date.now();for(const d of c.decks){if(!d||d.id==null)continue;const id=String(d.id);if(!d.created&&!_knownDeckIds.has(id))d.created=now;_knownDeckIds.add(id)}}
+function saveColl(c){stripImgs(c);stampNewDecks(c);const ok=Store.set(K.coll,c);
   if(!ok&&!storeWarned)setTimeout(async()=>{const s=await IDBX.flush();if(s!==true&&!storeWarned){storeWarned=true;toast('This page cannot save your data between visits (browser storage is blocked here). Open the app from a normal browser tab or website to keep it, and download a backup.',true)}},900);
   scheduleTrack();return ok}
 /* Restore anything the browser kept in IndexedDB but not in localStorage (big collections only fit there).
@@ -9897,7 +9925,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.23.0';
+const HG_VERSION='6.23.1';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
@@ -13120,7 +13148,9 @@ function bdLoad(){if(BD)return BD;let o=null;try{o=Store.get(BD_KEY,null)}catch(
   BD=Object.assign({decks:[],cur:null,view:'list',group:'type',sort:'mv',target:'main',onlyCI:true,size:'m'},o||{});
   BD.decks=(BD.decks||[]).filter(d=>d&&d.id).map(d=>Object.assign({name:'',format:'Commander',cards:[],updated:Date.now()},d,{cards:(d.cards||[]).filter(e=>e&&e.name)}));
   if(!BD.decks.some(d=>d.id===BD.cur))BD.cur=BD.decks[0]?BD.decks[0].id:null;return BD}
-function bdSave(){try{Store.set(BD_KEY,BD)}catch(e){}}
+/* screen-only fields (__c is the whole Scryfall card) are never saved or kept in undo steps: they are looked up again */
+const bdJSON=v=>JSON.stringify(v,(k,x)=>k.startsWith('__')?undefined:x);
+function bdSave(){try{Store.set(BD_KEY,JSON.parse(bdJSON(BD)))}catch(e){}}
 function bdCur(){bdLoad();let d=BD.decks.find(x=>x.id===BD.cur);if(!d){d=bdNewDeck();}return d}
 function bdNewDeck(name){bdLoad();const d={id:uid(),name:name||'',format:'Commander',cards:[],created:Date.now(),updated:Date.now()};BD.decks.unshift(d);BD.cur=d.id;bdSave();BDV.hist=[];BDV.redo=[];return d}
 const bdKey=()=>Math.random().toString(36).slice(2,9);
@@ -13177,7 +13207,11 @@ function bdSorter(by){return (a,b)=>{const ca=a.__c,cb=b.__c;
   return a.name.localeCompare(b.name)}}
 
 /* ---------------------------------------------------------------- owned */
-function bdHave(e,owned){return isBasicName(e.name)?e.qty:ownedOf(owned,e.name)}
+/* copies the decks ahead of this one already use (a deck that isn't saved yet comes after all of them); nothing when cards are shared */
+function bdUsedElsewhere(d){const used=new Map();try{if(deckShare())return used;const al=deckAlloc();const order=deckAllocOrder();const me=d&&d.collId?order.indexOf(d.collId):-1;
+  for(let i=0;i<order.length;i++){if(me>=0&&i>=me)break;const m=al.get(order[i]);if(m)for(const [k,n] of m)used.set(k,(used.get(k)||0)+n)}}catch(e){}return used}
+function bdTotal(e,owned){return isBasicName(e.name)?e.qty:ownedOf(owned,e.name)}
+function bdHave(e,owned){if(isBasicName(e.name))return e.qty;const used=(BDV.used&&BDV.used.get(dkCanon(e.name)))||0;return Math.max(0,ownedOf(owned,e.name)-used)}
 function bdOwned(e,owned){if(e.own===true)return true;if(e.own===false)return false;return isBasicName(e.name)||bdHave(e,owned)>=e.qty}
 
 /* ---------------------------------------------------------------- deck rules */
@@ -13193,10 +13227,10 @@ function bdIssues(e,c,d,ci){const out=[];if(!c){if(e.bad)out.push('Scryfall does
 function bdCount(d,sec){return d.cards.filter(e=>sec?e.sec===sec:(e.sec==='main'||e.sec==='commander')).reduce((s,e)=>s+e.qty,0)}
 
 /* ---------------------------------------------------------------- changes (with undo) */
-function bdSnap(){const d=bdCur();BDV.hist.push(JSON.stringify(d.cards));if(BDV.hist.length>60)BDV.hist.shift();BDV.redo=[]}
+function bdSnap(){const d=bdCur();BDV.hist.push(bdJSON(d.cards));if(BDV.hist.length>60)BDV.hist.shift();BDV.redo=[]}
 function bdTouch(){const d=bdCur();d.updated=Date.now();bdSave()}
-function bdUndo(){const d=bdCur();const s=BDV.hist.pop();if(!s){toast('Nothing to undo.');return}BDV.redo.push(JSON.stringify(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Undone')}
-function bdRedo(){const d=bdCur();const s=BDV.redo.pop();if(!s)return;BDV.hist.push(JSON.stringify(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Redone')}
+function bdUndo(){const d=bdCur();const s=BDV.hist.pop();if(!s){toast('Nothing to undo.');return}BDV.redo.push(bdJSON(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Undone')}
+function bdRedo(){const d=bdCur();const s=BDV.redo.pop();if(!s)return;BDV.hist.push(bdJSON(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Redone')}
 /* add a card (a Scryfall card object). Returns a short message for the toast. */
 function bdAddCard(c,sec,qty,opts){opts=opts||{};const d=bdCur();if(!c)return '';sec=sec||BD.target||'main';qty=qty||1;
   const fm=HGFmt.get(d.format);
@@ -13318,7 +13352,7 @@ function bdAnalyze(d){const cm=d.cards.filter(e=>e.sec==='commander').map(e=>e.n
   LAB.text=bdText(d);LAB.commander=cm[0]||'';LAB.commander2=cm[1]||'';LAB.format=d.format||'Auto';LAB.name=d.name||'';LAB.deckId=null;LAB.A=null;go('lab');setTimeout(()=>{try{labAnalyze()}catch(e){}},60)}
 
 /* ---------------------------------------------------------------- save to Collection (and so the Deck Lab library) */
-function bdSaveDialog(){const d=bdCur();const owned=ownedMap();
+function bdSaveDialog(){const d=bdCur();const owned=ownedMap();BDV.used=bdUsedElsewhere(d);
   const deckCards=d.cards.filter(e=>e.sec!=='maybe');if(!deckCards.length){toast('Add some cards first.',true);return}
   const unresolved=deckCards.filter(e=>!bdCardOf(e));
   const rows=deckCards.map(e=>({e,own:bdOwned(e,owned),have:bdHave(e,owned)}));
@@ -13407,10 +13441,10 @@ function bdPickVer(e){bdHideHover();HGPrint.pick({name:e.name,id:e.id,finish:e.f
 
 /* ---------------------------------------------------------------- painting */
 function bdView(){bdLoad();bdInstallDnd();const root=h('div',{id:'bd-root',class:'bd-page'});setTimeout(()=>{bdPaint();bdResolve(bdCur()).then(ch=>{if(ch)bdPaint()})},0);return root}
-function bdPaint(){const root=$('#bd-root');if(!root)return;bdHideHover();const d=bdCur();const fm=HGFmt.get(d.format);const owned=ownedMap();
+function bdPaint(){const root=$('#bd-root');if(!root)return;bdHideHover();const d=bdCur();const fm=HGFmt.get(d.format);const owned=ownedMap();BDV.used=bdUsedElsewhere(d);
   const keepFocus=document.activeElement&&document.activeElement.id;const scrollY=window.scrollY;
   root.innerHTML='';
-  for(const e of d.cards){e.__c=bdCardOf(e);e.__own=bdOwned(e,owned)}
+  for(const e of d.cards){e.__c=bdCardOf(e);e.__own=bdOwned(e,owned);e.__tot=bdTotal(e,owned);e.__have=bdHave(e,owned)}
   const ci=bdCI(d);
   /* ---- head ---- */
   const nameIn=h('input',{type:'text',class:'bd-name',value:d.name||'',placeholder:'Untitled deck','aria-label':'Deck name',onchange:ev=>{d.name=ev.target.value.trim();bdTouch()}});
@@ -13527,8 +13561,9 @@ function bdSection(d,sec,label,es,allN,ci,fm){
     wrap.append(gEl)}
   sect.append(wrap);return sect}
 
-function bdOwnBtn(e){const lbl=e.__own?'Owned':'Not owned';
-  return h('button',{type:'button',class:'bd-own'+(e.__own?' on':'')+(e.own!=null?' manual':''),role:'checkbox','aria-checked':String(!!e.__own),title:e.__own?'Owned'+(e.own==null?' (from your collection)':' (you marked it)')+'. Tap to mark not owned.':'Not owned'+(e.own==null?'':' (you marked it)')+'. Tap to mark owned.','aria-label':lbl+': '+e.name,
+function bdOwnBtn(e){const lbl=e.__own?'Owned':'Not owned';const tot=e.__tot||0,free=e.__have||0;
+  const busy=!e.__own&&e.own==null&&tot>0&&free<e.qty?' You own '+tot+', but '+(tot-free===1?'that copy is':(tot-free)+' of them are')+' already in your other decks.':'';
+  return h('button',{type:'button',class:'bd-own'+(e.__own?' on':'')+(e.own!=null?' manual':'')+(busy?' busy':''),role:'checkbox','aria-checked':String(!!e.__own),title:(e.__own?'Owned'+(e.own==null?' (from your collection)':' (you marked it)')+'. Tap to mark not owned.':'Not owned'+(e.own==null?'':' (you marked it)')+'.'+busy+' Tap to mark owned.'),'aria-label':lbl+': '+e.name+(busy?', copies in other decks':''),
     onclick:ev=>{ev.stopPropagation();bdSet(e,x=>{x.own=!x.__own})}},icon('check'))}
 function bdQty(d,e){const can=e.sec!=='commander';
   return h('div',{class:'bd-qty'},can?h('button',{type:'button',class:'bd-q','aria-label':'One less '+e.name,onclick:ev=>{ev.stopPropagation();if(e.qty<=1)bdRemove(e);else bdSet(e,x=>{x.qty--})}},'−'):null,
@@ -13633,6 +13668,7 @@ MODULES.build={render:bdView,leave(){bdHideHover();document.querySelectorAll('.b
 .bd-own svg{width:15px;height:15px;stroke:transparent;fill:none;stroke-width:3}
 .bd-own.on{background:var(--good);border-color:var(--good)}.bd-own.on svg{stroke:#000}
 .bd-own.manual{box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 55%,transparent)}
+.bd-own.busy{border-style:dashed;border-color:var(--gold)}
 .bd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--bd-w),1fr));gap:12px}
 .bd-sz-s{--bd-w:112px}.bd-sz-m{--bd-w:156px}.bd-sz-l{--bd-w:220px}
 .bd-v-stacks .bd-groups{grid-template-columns:repeat(auto-fill,minmax(var(--bd-w),1fr));align-items:start}
