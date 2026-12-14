@@ -1486,7 +1486,7 @@ const KB_NOTE={
   "thassa's oracle":"Wins with an empty or near-empty library. Needs a way to draw or exile your own library first.",
   "demonic consultation":"Names a card and exiles your library until it appears. Pairs with Thassa's Oracle or Laboratory Maniac.",
   "tainted pact":"Exiles cards from the top until you take one. Pairs with Thassa's Oracle in singleton decks.",
-  "armageddon":"Destroys all lands. Strong when you are ahead on board or mana, a Bracket 4 signal in the official Commander brackets.",
+  "armageddon":"Destroys all lands. Strong when you are ahead on board or mana; the official Commander brackets only expect it in Bracket 5.",
   "force of will":"A free counterspell by exiling a blue card and paying 1 life. Lets you protect a combo or a big turn."
 };
 const KB=new Map();for(const l of KB_RAW.split('\n')){const [n,t,c]=l.split('|');KB.set(NZ(n),{tier:t,cat:c,score:TS[t]})}
@@ -1985,20 +1985,26 @@ function analyze(resolved,opts){
 const BASICNAME={W:'plains',U:'island',B:'swamp',R:'mountain',G:'forest'};
 
 /* ---------- bracket ---------- */
+/* Official Commander Brackets, beta update of 14 December 2026.
+   1 Exhibition, 2 Battlecruiser: no Game Changers, 0-1 extra turns, no two-card combos (loop, lock or win), no mass land denial.
+   3 Clash: 0-3 Game Changers, none from the Permanent Fast Mana category; 0-1 extra turns; no two-card combos; no mass land denial.
+   4 High-Power: 0-6 Game Changers, up to three from Permanent Fast Mana; no mass land denial.
+   5 Unlimited: no deck restrictions. Tutors are no longer limited in any bracket. */
 function bracketEstimate(A){
   const gc=A.gcCount,xt=A.counts.extraturn,ld=A.landDenial.length,combos=A.combos;
   const early=combos.filter(c=>/early/i.test(c.kind));
   const tutors=A.counts.tutor,fast=A.counts.fastmana;
+  const pfmRows=(A.rows||[]).filter(r=>r.card&&hgIsPFM(r.card.name));const pfm=pfmRows.length;
   const reasons=[];let floor=1;
   if(gc>0){floor=Math.max(floor,3);reasons.push(`${gc} Game Changer${gc>1?'s':''}: ${A.gcRows.map(r=>r.card.name).slice(0,6).join(', ')}${A.gcRows.length>6?'…':''}`)}
+  if(pfm>0){floor=Math.max(floor,4);reasons.push(`Permanent fast mana (${pfmRows.map(r=>r.card.name).join(', ')}): Bracket 3 allows none, Bracket 4 up to three.`)}
   if(gc>3){floor=Math.max(floor,4);reasons.push('More than three Game Changers rules out Bracket 3.')}
-  if(ld){floor=Math.max(floor,4);reasons.push('Mass land denial: '+A.landDenial.map(x=>x.name).slice(0,4).join(', '))}
-  if(xt>=3||A.extraPairs.length){floor=Math.max(floor,4);reasons.push(xt>=3?`${xt} extra-turn cards; chaining extra turns is Bracket 4 territory.`:'Extra-turn recursion pair: '+A.extraPairs.map(p=>p.join(' + ')).join('; '))}
-  else if(xt>0){floor=Math.max(floor,2);reasons.push(`${xt} extra-turn card${xt>1?'s':''}: not allowed in Bracket 1; fine in Brackets 2 and 3 when not chained.`)}
-  if(early.length){floor=Math.max(floor,4);reasons.push('Early two-card win: '+early.map(c=>c.cards.join(' + ')).join('; '))}
-  else if(combos.length){floor=Math.max(floor,3);reasons.push('Two-card combo: '+combos.map(c=>c.cards.join(' + ')).slice(0,3).join('; '))}
-  // power-based estimate
-  const p=A.axes?0:0;
+  if(gc>6){floor=Math.max(floor,5);reasons.push('More than six Game Changers rules out Bracket 4.')}
+  if(pfm>3){floor=Math.max(floor,5);reasons.push('More than three permanent fast mana cards rules out Bracket 4.')}
+  if(ld){floor=Math.max(floor,5);reasons.push('Mass land denial ('+A.landDenial.map(x=>x.name).slice(0,4).join(', ')+') is only expected in Bracket 5.')}
+  if(xt>=2||A.extraPairs.length){floor=Math.max(floor,4);reasons.push(xt>=2?`${xt} extra-turn cards: Brackets 1 to 3 expect one at most.`:'Extra-turn recursion pair: '+A.extraPairs.map(p=>p.join(' + ')).join('; '))}
+  if(combos.length){floor=Math.max(floor,4);reasons.push((early.length?'Early two-card win: ':'Two-card combo: ')+(early.length?early:combos).map(c=>c.cards.join(' + ')).slice(0,3).join('; ')+'. Brackets 1 to 3 expect none.')}
+  // power-based estimate (tutors still make a deck stronger, they just are no longer limited)
   let signals=0;const sig=[];
   if(fast>=4){signals++;sig.push('Fast mana ('+fast+')')}
   if(tutors>=5){signals++;sig.push('Tutors ('+tutors+')')}
@@ -2009,10 +2015,9 @@ function bracketEstimate(A){
   const strength=(A.counts.acceleration*1.3+A.counts.draw*1.1+A.counts.tutor*2.4+A.counts.interaction*1.1+A.counts.protection*1.3+gc*3.2+fast*3+combos.length*4+(4-Math.min(4,A.avgMV))*6);
   let est=strength>=95?4:strength>=62?3:2;
   if(signals>=4)est=5;
-  const suggested=Math.max(floor,Math.min(est,signals>=4?5:Math.max(floor,est)));
-  const final=signals>=4&&floor>=4?5:Math.max(floor,est>=5?4:est);
-  const label={1:'Exhibition',2:'Core',3:'Upgraded',4:'Optimized',5:'cEDH'};
-  return {floor,estimated:est,suggested:Math.max(1,Math.min(5,final)),label:label[Math.max(1,Math.min(5,final))],reasons,signals,sig,strength:Math.round(strength),early,labels:label};
+  const final=floor>=5?5:signals>=4&&floor>=4?5:Math.max(floor,est>=5?4:est);
+  const label=HG_BR_NAMES;
+  return {floor,estimated:est,suggested:Math.max(1,Math.min(5,final)),label:label[Math.max(1,Math.min(5,final))],reasons,signals,sig,strength:Math.round(strength),early,labels:label,pfm};
 }
 
 /* ---------- axes & power ---------- */
@@ -2618,6 +2623,10 @@ const Store={
     Store.failed.add(k);try{localStorage.removeItem(k)}catch(e){}return false},
   del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
 };
+/* official Commander Brackets (beta update of 14 Dec 2026): names and the Permanent Fast Mana category. Used by the estimator (analysis.js), Deck Doctor and the Rules page. */
+const HG_BR_NAMES={1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited'};
+const HG_PFM_NAMES=['Ancient Tomb','Chrome Mox','Gaea\'s Cradle','Gemstone Caverns','Grim Monolith','Lion\'s Eye Diamond','Mana Vault','Mishra\'s Workshop','Mox Amber','Mox Diamond','Mox Opal','Serra\'s Sanctum'];
+function hgIsPFM(name){const k=s=>String(s||'').split('//')[0].toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');if(!hgIsPFM.set)hgIsPFM.set=new Set(HG_PFM_NAMES.map(k));return hgIsPFM.set.has(k(name))}
 const K={decks:'hg.decks.v1',coll:'hg.collection.v1',table:'hg.table.v1',games:'hg.games.v1',cx:'hg.constructed.v1',cxg:'hg.constructed.games.v1',set:'hg.settings.v1',cache:'hg.cardcache.v1'};
 let SETTINGS=Object.assign({theme:'auto',sound:true,online:true},Store.get(K.set,{}));
 const saveSettings=()=>Store.set(K.set,SETTINGS);
@@ -3048,7 +3057,7 @@ function tabOverview(A){
   const find=A.findings.map(f=>`<div class="finding"><i class="sev ${f.sev}"></i><div><b>${esc(f.title)}</b><span>${esc(f.detail)}</span>${f.fix?`<em>${esc(f.fix)}</em>`:''}</div></div>`).join('');
   const val=A.validity.length?A.validity.map(v=>`<div class="finding"><i class="sev ${v.sev==='bad'?'bad':'warn'}"></i><div><span style="color:var(--fg)">${esc(v.msg)}</span></div></div>`).join(''):'<div class="finding"><i class="sev good"></i><div><b>No legality problems found</b><span>Size, singleton rule, colour identity and Commander legality all check out.</span></div></div>';
   const b=A.bracket;
-  const brk=`<div class="stack"><div class="callout">Bracket ${b.suggested} (${b.label}). Floor from restrictions: ${b.floor}. Playing-strength estimate: ${b.estimated}.</div>${b.reasons.map(r=>`<div class="finding"><i class="sev ${b.floor>=4?'warn':'info'}"></i><div><span style="color:var(--fg)">${esc(r)}</span></div></div>`).join('')||'<div class="hint">No bracket-raising cards detected. Bracket 1 and 2 depend on theme and intent, which a list cannot show.</div>'}${b.sig.length?`<div class="hint">cEDH signals present: ${b.sig.map(esc).join(', ')} (${b.signals} of 4 needed for Bracket 5).</div>`:''}<div class="hint">Estimated from the card list only. Brackets also depend on how the pod plays, so treat this as a conversation starter.</div></div>`;
+  const brk=`<div class="stack"><div class="callout">Bracket ${b.suggested} (${b.label}). Floor from restrictions: ${b.floor}. Playing-strength estimate: ${b.estimated}.</div>${b.reasons.map(r=>`<div class="finding"><i class="sev ${b.floor>=4?'warn':'info'}"></i><div><span style="color:var(--fg)">${esc(r)}</span></div></div>`).join('')||'<div class="hint">No bracket-raising cards detected. Bracket 1 and 2 depend on theme and intent, which a list cannot show.</div>'}${b.sig.length?`<div class="hint">Bracket 5 signals present: ${b.sig.map(esc).join(', ')} (${b.signals} of 4 needed for Bracket 5).</div>`:''}<div class="hint">Estimated from the card list only. Brackets also depend on how the pod plays, so treat this as a conversation starter.</div></div>`;
   const gc=A.gcRows.length?`<div class="pill-list">${A.gcRows.map(r=>`<span class="chip gold" style="cursor:pointer" data-n="${esc(r.card.name)}">${esc(r.card.name)}</span>`).join('')}</div>`:'<span class="muted">None in this list.</span>';
   const left=h('div',{class:'stack'},
     card('Strengths & gaps',h('div',{html:find})),
@@ -3489,8 +3498,10 @@ const FORMATS=['Commander','Standard','Pioneer','Modern','Legacy','Vintage','Pau
 function loadDecks(){const c=loadColl();c.decks=(c.decks||[]).map(d=>Object.assign({id:d.id||uid(),format:'Commander',commander:'',wins:0,losses:0,notes:'',ci:[],updated:Date.now()},d,{cards:cmdDedupe((d.cards||[]).map(x=>({...x})))}));return c}
 function parseCardsText(t){const p=A_.parseDeckList(t);const out=[];let cmd='';for(const e of p.entries){if(e.section==='commander'&&!cmd)cmd=e.name;const o={name:e.name,qty:e.qty,section:e.section};if(e.set){o.set=e.set;o.cn=e.cn}if(e.foil)o.foil=true;out.push(o)}cmdDedupe(out);return {cards:out,commander:cmd||p.commanders[0]||'',commander2:p.commanders[1]||''}}
 function deckText(d){const L=x=>x.qty+' '+x.name+(x.set&&x.cn?' ('+String(x.set).toUpperCase()+') '+x.cn+(x.foil?' *F*':''):'');const cm=d.cards.filter(x=>x.section==='commander').map(L);const rest=d.cards.filter(x=>x.section!=='commander'&&x.section!=='side').map(L);const sd=d.cards.filter(x=>x.section==='side').map(L);return (cm.length?'Commander\n'+cm.join('\n')+'\n\nDeck\n':'')+rest.join('\n')+(sd.length?'\n\nSideboard\n'+sd.join('\n'):'')}
-/* One physical copy can only sit in one deck. Owned copies are handed out deck by deck, most complete deck first (ties: the order of your list), so decks that
-   are already complete stay complete and only the leftovers count for the rest. "Share cards between decks" (Owned vs missing window) turns this off. */
+/* One physical copy can only sit in one deck. Owned copies are handed out deck by deck, and the decks you already had come first: a deck added
+   later only gets the copies left over, so adding a deck never takes cards out of your other decks.
+   Order: decks from before 6.23 (no "created" time) in their old order (most complete first, then the order of your list),
+   then newer decks oldest first. "Share cards between decks" (Owned vs missing window) turns all of this off. */
 /* a deck's identity: its id, or (for old decks saved without one) its name and card list, so a deck can never mistake its own cards for another deck's */
 function deckKey(d){return d.id||('k:'+(d.name||'')+'|'+(d.cards||[]).map(x=>(x.qty||0)+(x.section||'')+x.name).join(',').slice(0,600))}
 const dkCanon=n=>{let t=String(n||'');try{const k=SF.peek(t);if(k&&k.name)t=k.name}catch(e){}return looseKey(t.split('//')[0])};
@@ -3504,11 +3515,15 @@ function deckAlloc(){
   const sig=decks.length+':'+decks.reduce((n,d)=>n+(d.cards||[]).length,0)+':'+(c.cards||[]).length+':'+(c.cards||[]).reduce((n,x)=>n+(x.qty||0),0)+':'+decks.map(d=>(d.cards||[]).reduce((n,x)=>n+(x.qty||0),0)).join(',');
   if(_dkAlloc&&sig===_dkAllocSig&&Date.now()-_dkAlloc.t<4000)return _dkAlloc.m;
   const owned=ownedMap();const canon=dkCanon;
-  const raw=decks.map((d,i)=>{let need=0,have=0;for(const x of (d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;need+=x.qty||0;have+=Math.min(ownedOf(owned,x.name),x.qty||0)}return {d,i,pct:need?have/need:1}});
-  raw.sort((a,b)=>b.pct-a.pct||a.i-b.i);
+  const raw=decks.map((d,i)=>{let need=0,have=0;for(const x of (d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;need+=x.qty||0;have+=Math.min(ownedOf(owned,x.name),x.qty||0)}return {d,i,pct:need?have/need:1,at:deckCreated(d)}});
+  raw.sort((a,b)=>{if(!a.at&&!b.at)return b.pct-a.pct||a.i-b.i;if(!a.at!==!b.at)return a.at?1:-1;return a.at-b.at||a.i-b.i});
   const left=new Map(),out=new Map();
   for(const r of raw){const m=new Map();for(const x of (r.d.cards||[])){if(x.section==='side'||isBasicName(x.name))continue;const k=canon(x.name);if(!left.has(k))left.set(k,ownedOf(owned,x.name));const want=x.qty||0,got=Math.min(want,left.get(k));left.set(k,left.get(k)-got);m.set(k,(m.get(k)||0)+got)}out.set(deckKey(r.d),m)}
-  _dkAllocSig=sig;_dkAllocRaw=rawNow;_dkAlloc={t:Date.now(),m:out};return out}
+  _dkAllocSig=sig;_dkAllocRaw=rawNow;_dkAlloc={t:Date.now(),m:out,order:raw.map(r=>deckKey(r.d))};return out}
+/* the order decks get first pick of your copies (deck keys) */
+function deckAllocOrder(){deckAlloc();return (_dkAlloc&&_dkAlloc.order)||[]}
+/* when a deck joined your collection: its own time, or for Deck Builder decks saved before that was recorded, the builder's time */
+function deckCreated(d){if(d.created)return d.created;if(d.fromBuilder){try{const b=(Store.get('hg.builder.v1',{})||{}).decks||[];const x=b.find(z=>z.collId===d.id);if(x&&x.created)return x.created}catch(e){}return d.updated||1}return 0}
 function deckStats(d){const owned=ownedMap();const share=deckShare();const al=share?null:deckAlloc().get(deckKey(d));const canon=dkCanon;
   let need=0,have=0,cost=0,unpriced=0;const rows=[];const seen=new Map();
   for(const x of d.cards){if(x.section==='side'||isBasicName(x.name))continue;const tot=ownedOf(owned,x.name);
@@ -3561,7 +3576,7 @@ function deckCard(d,refresh){
     h('div',{class:'row'},h('button',{class:'btn sm primary',onclick:()=>{LAB.text=deckText(d);LAB.commander=d.commander||'';LAB.commander2=d.commander2||'';LAB.format=d.format||'Auto';LAB.name=d.name;LAB.deckId=(libForColl(d)||{}).id||null;LAB.A=null;go('lab');setTimeout(()=>labAnalyze(),60)}},icon('lab'),'Analyze'),
       h('button',{class:'btn sm',onclick:()=>deckDetail(d)},'Owned vs missing'),h('button',{class:'btn sm',title:'Open in the Deck Builder',onclick:()=>bdOpenColl(d)},icon('build'),'Build'),h('button',{class:'btn sm',onclick:()=>editDeck(d)},'Edit'),
       h('button',{class:'btn sm','data-draft-toggle':d.id,onclick:()=>{const cc=loadDecks();const x=cc.decks.find(z=>z.id===d.id);if(x){x.draft=!x.draft;x.updated=Date.now();saveColl(cc);toast(x.draft?'Moved "'+x.name+'" to Under construction':'Marked "'+x.name+'" complete');refresh()}}},d.draft?'Mark complete':'Move to drafts'),
-      h('button',{class:'iconbtn',title:'Duplicate','aria-label':'Duplicate '+d.name,onclick:()=>{const cc=loadDecks();cc.decks.unshift(Object.assign({},d,{id:uid(),name:d.name+' copy',wins:0,losses:0,updated:Date.now()}));saveColl(cc);refresh()}},icon('copy')),
+      h('button',{class:'iconbtn',title:'Duplicate','aria-label':'Duplicate '+d.name,onclick:()=>{const cc=loadDecks();cc.decks.unshift(Object.assign({},d,{id:uid(),name:d.name+' copy',wins:0,losses:0,updated:Date.now(),created:Date.now()}));saveColl(cc);refresh()}},icon('copy')),
       h('button',{class:'iconbtn danger',title:'Delete','aria-label':'Delete '+d.name,onclick:function(){confirmInline(this,'Delete?',()=>{const u=undoSnap();const cc=loadDecks();cc.decks=cc.decks.filter(z=>z.id!==d.id);saveColl(cc);refresh();undoToast('Deleted '+d.name,u)})}},icon('trash')))));
 }
 function deckDetail(d){
@@ -3937,6 +3952,16 @@ function tabBling(){
 /* ===== Collection v4: price history for collection, decks and single cards ===== */
 const PH_MAX=900;
 const TK={view:'coll',range:'30',deck:null,card:null,q:''};
+/* sortable column headers for the tracker tables; the choice is remembered (hg.trksort.v1). Tap a header to sort by it, tap again to flip it. */
+const TKS=(()=>{let v=null;try{v=Store.get('hg.trksort.v1',null)}catch(e){}return Object.assign({deck:null,card:null},v||{})})();
+function tkSortTh(tbl,label,key,cls,repaint){const s=TKS[tbl];const on=s&&s.k===key;const dir=on?(s.asc?'ascending':'descending'):'none';
+  return h('th',{class:(cls||'')+' tk-sort'+(on?' on':''),'aria-sort':dir},h('button',{type:'button',title:'Sort by '+label.toLowerCase(),onclick:()=>{
+    /* first tap: names A to Z, numbers biggest first; next tap flips it */
+    TKS[tbl]=on?{k:key,asc:!s.asc}:{k:key,asc:key==='name'};try{Store.set('hg.trksort.v1',TKS)}catch(e){}repaint()}},label,h('span',{class:'tk-arr','aria-hidden':'true'},on?(s.asc?'▲':'▼'):'↕')))}
+function tkSort(list,tbl,val){const s=TKS[tbl];if(!s)return list;const dir=s.asc?1:-1;
+  return list.map((x,i)=>({x,i,v:val(x,s.k)})).sort((a,b)=>{const A=a.v,B=b.v;if(A==null&&B==null)return a.i-b.i;if(A==null)return 1;if(B==null)return -1;
+    if(typeof A==='string')return dir*A.localeCompare(B)||a.i-b.i;return dir*(A-B)||a.i-b.i}).map(z=>z.x)}
+(function(){const st=document.createElement('style');st.id='hg-tksort';st.textContent='.tk-sort button{all:unset;cursor:pointer;display:inline-flex;gap:5px;align-items:center;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}.tk-sort button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}.tk-sort.r button{justify-content:flex-end}.tk-arr{font-size:9px;opacity:.45}.tk-sort.on .tk-arr{opacity:1;color:var(--gold)}.tk-sort.on button{color:var(--fg)}';document.head.append(st)})();
 function phToday(){return localDay()}
 function phFd(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function phPush(arr,day,v){if(!(v>0))return false;const last=arr[arr.length-1];/* >=: a point saved earlier under the next UTC day is today's point */if(last&&last[0]>=day){if(last[1]===v)return false;last[1]=v;return true}arr.push([day,v]);if(arr.length>PH_MAX)arr.shift();return true}
@@ -4025,7 +4050,11 @@ function trkDecks(c){
       card('Deck value over time',h('div',{class:'stack'},phChart(pts,{label:d.name+' value'}),h('div',{class:'hint'},all.length+' day'+(all.length===1?'':'s')+' tracked since this deck was saved.'+(dv.miss?' '+dv.miss+' card'+(dv.miss===1?'':'s')+' without a known price are counted as $0.':'')))),
       card('Where the value sits',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{class:'r'},'Qty'),h('th',{class:'r'},'Each'),h('th',{class:'r'},'Total'))),h('tbody',{},...dv.rows.filter(r=>r.price).sort((a,b)=>b.line-a.line).slice(0,40).map(r=>h('tr',{},h('td',{},h('a',{href:'#',onclick:e=>{e.preventDefault();showCard(r.name)}},r.name)),h('td',{class:'r num'},String(r.qty)),h('td',{class:'r num'},fmt$(r.price)),h('td',{class:'r num'},fmt$(r.line)))))))));
     return box}TK.deck=null}
-  box.append(card('Deck values',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Deck'),h('th',{},'Trend'),h('th',{class:'r'},'Value'),h('th',{class:'r'},'Change'),h('th',{class:'r'},'Days'))),h('tbody',{},...decks.map(d=>{const all=toPts((c.dh||{})[d.key]),pts=inRange(all,TK.range);return h('tr',{style:'cursor:pointer',onclick:()=>{TK.deck=d.key;paintCollTab()}},h('td',{},h('b',{},d.name),h('span',{class:'chip',style:'margin-left:8px'},d.src)),h('td',{},spark(pts)),h('td',{class:'r num'},fmt$(deckValue(c,d).v)),h('td',{class:'r'},dChip(phDelta(pts))),h('td',{class:'r num'},String(all.length)))}))))));
+  /* each deck's numbers worked out once, then sorted by the chosen column (Trend = % change, Change = $ change) */
+  let rows=decks.map(d=>{const all=toPts((c.dh||{})[d.key]),pts=inRange(all,TK.range);return {d,all,pts,v:deckValue(c,d).v,dl:phDelta(pts)}});
+  rows=tkSort(rows,'deck',(r,k)=>k==='name'?String(r.d.name||'').toLowerCase():k==='trend'?(r.dl?r.dl.pct:null):k==='value'?r.v:k==='change'?(r.dl?r.dl.abs:null):k==='days'?r.all.length:null);
+  const th=(l,k,cls)=>tkSortTh('deck',l,k,cls,paintCollTab);
+  box.append(card('Deck values',h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},th('Deck','name'),th('Trend','trend'),th('Value','value','r'),th('Change','change','r'),th('Days','days','r'))),h('tbody',{},...rows.map(({d,all,pts,v,dl})=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.deck=d.key;paintCollTab()}},h('td',{},h('b',{},d.name),h('span',{class:'chip',style:'margin-left:8px'},d.src)),h('td',{},spark(pts)),h('td',{class:'r num'},fmt$(v)),h('td',{class:'r'},dChip(dl)),h('td',{class:'r num'},String(all.length)))))))));
   return box;
 }
 function trkCards(c){
@@ -4038,7 +4067,10 @@ function trkCards(c){
   const out=h('div',{});
   function fill(){out.innerHTML='';const qq=TK.q.trim().toLowerCase();let list=rows.filter(r=>!qq||r.x.name.toLowerCase().includes(qq));
     list=list.map(r=>{const p=inRange(r.all,TK.range);return Object.assign({p,d:phDelta(p)},r)}).sort((a,b)=>Math.abs(b.d?b.d.abs*b.x.qty:0)-Math.abs(a.d?a.d.abs*a.x.qty:0)||(b.x.price||0)*b.x.qty-(a.x.price||0)*a.x.qty);
-    out.append(h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},h('th',{},'Card'),h('th',{},'Trend'),h('th',{class:'r'},'Price'),h('th',{class:'r'},'Change'),h('th',{class:'r'},'Days'))),h('tbody',{},...list.slice(0,80).map(r=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.card=cardKey(r.x);paintCollTab()}},h('td',{},r.x.name,r.x.finish!=='nonfoil'?h('span',{class:'tag',style:'margin-left:6px'},r.x.finish):null),h('td',{},spark(r.p)),h('td',{class:'r num'},fmt$(r.x.price)),h('td',{class:'r'},dChip(r.d)),h('td',{class:'r num'},String(r.all.length))))))),list.length>80?h('div',{class:'hint'},'Showing 80 of '+list.length+'. Search to narrow it down.'):null)}
+    /* with no column chosen: biggest movers first (as before) */
+    list=tkSort(list,'card',(r,k)=>k==='name'?String(r.x.name||'').toLowerCase():k==='trend'?(r.d?r.d.pct:null):k==='price'?(r.x.price||0):k==='change'?(r.d?r.d.abs:null):k==='days'?r.all.length:null);
+    const th=(l,k,cls)=>tkSortTh('card',l,k,cls,fill);
+    out.append(h('div',{class:'tablewrap'},h('table',{class:'tbl-sm'},h('thead',{},h('tr',{},th('Card','name'),th('Trend','trend'),th('Price','price','r'),th('Change','change','r'),th('Days','days','r'))),h('tbody',{},...list.slice(0,80).map(r=>h('tr',{style:'cursor:pointer',onclick:()=>{TK.card=cardKey(r.x);paintCollTab()}},h('td',{},r.x.name,r.x.finish!=='nonfoil'?h('span',{class:'tag',style:'margin-left:6px'},r.x.finish):null),h('td',{},spark(r.p)),h('td',{class:'r num'},fmt$(r.x.price)),h('td',{class:'r'},dChip(r.d)),h('td',{class:'r num'},String(r.all.length))))))),list.length>80?h('div',{class:'hint'},'Showing 80 of '+list.length+'. Search to narrow it down.'):null)}
   fill();box.append(q,out);return box;
 }
 
@@ -4444,7 +4476,12 @@ async function scryTest(){
 /* ---- lean storage: images that can be rebuilt from the card id are not stored ---- */
 function stripImgs(c){const f=x=>{if(x&&x.image&&x.id&&UUID5.test(x.id)&&/^https:\/\/cards\.scryfall\.io\//.test(x.image))delete x.image};(c.cards||[]).forEach(f);(c.wishlist||[]).forEach(f);(c.decks||[]).forEach(d=>(d.cards||[]).forEach(f))}
 let storeWarned=false;
-function saveColl(c){stripImgs(c);const ok=Store.set(K.coll,c);
+/* every deck new to the collection gets the time it arrived, so it never outranks your older decks for owned copies (see deckAlloc) */
+let _knownDeckIds=null;
+function stampNewDecks(c){if(!c||!Array.isArray(c.decks))return;
+  if(!_knownDeckIds){_knownDeckIds=new Set();try{const old=Store.get(K.coll,null);for(const d of ((old&&old.decks)||[]))if(d&&d.id!=null)_knownDeckIds.add(String(d.id))}catch(e){}}
+  const now=Date.now();for(const d of c.decks){if(!d||d.id==null)continue;const id=String(d.id);if(!d.created&&!_knownDeckIds.has(id))d.created=now;_knownDeckIds.add(id)}}
+function saveColl(c){stripImgs(c);stampNewDecks(c);const ok=Store.set(K.coll,c);
   if(!ok&&!storeWarned)setTimeout(async()=>{const s=await IDBX.flush();if(s!==true&&!storeWarned){storeWarned=true;toast('This page cannot save your data between visits (browser storage is blocked here). Open the app from a normal browser tab or website to keep it, and download a backup.',true)}},900);
   scheduleTrack();return ok}
 /* Restore anything the browser kept in IndexedDB but not in localStorage (big collections only fit there).
@@ -7214,7 +7251,7 @@ function rules(A){
   if(gy===0&&(A.bracket.suggested>=3))add('no-gy-hate','info','No graveyard hate','Reanimator and recursion decks at this power level are common.','Consider one flexible graveyard answer.');
   const iso=sumq(sp,r=>(!r.syn&&!r.synThemes.length&&!(C&&C.pieceSet.has(norm(r.card.name)))&&!['rock','dork','landramp','draw','removal','counterspell','sweeper','tutor','protection','finisher','recursion'].some(t=>r.tags.has(t)))?1:0);
   if(iso>=10)add('loose-cards','warn',iso+' cards do not connect to anything','They have no theme, link, role or combo role.','See the Cards tab for the weakest cards to replace.');
-  if((A.gcCount||0)>3&&A.bracket.suggested<4)add('gc-bracket','warn','Game Changers push the bracket',A.gcCount+' Game Changers means Bracket 4.','');
+  if((A.gcCount||0)>3&&A.bracket.suggested<4)add('gc-bracket','warn','Game Changers push the bracket',A.gcCount+' Game Changers means '+(A.gcCount>6?'Bracket 5.':'at least Bracket 4.'),'');
   const salt=[];if(A.landDenial&&A.landDenial.length)salt.push('land destruction');if((c.extraturn||0)>=2)salt.push('extra turns');if((c.stax||0)>=3)salt.push('stax pieces');
   if(salt.length)add('table-fit','info','Check the table is expecting this','The deck includes '+salt.join(', ')+'. Tell your pod before the game so it is not a surprise.','');
   /* praise, so the list is honest both ways */
@@ -9451,12 +9488,14 @@ const FORMAT_ROWS=[
 ['Vintage','60 minimum, up to 15 sideboard; restricted cards limited to 1 copy','20','Nearly every card; restricted list instead of bans for many powerful cards.'],
 ['Pauper','60 minimum, up to 15 sideboard, up to 4 copies','20','Cards that have been printed at common.'],
 ['Limited (Draft/Sealed)','40 minimum from cards you open or pick','20','Four copy limit does not apply; basic lands are free.']];
+/* official Commander Brackets, beta update of 14 December 2026 */
 const BRACKETS=[
-['1','Exhibition','Theme and fun come first. Winning is not the point. No Game Changers, no mass land denial, no chained extra turns, and no intentional two-card infinite combos.'],
-['2','Core','Typical precon power. No Game Changers, no mass land denial, no chained extra turns, no two-card infinite combos. Games go several turns.'],
-['3','Upgraded','Stronger than a precon. Up to three Game Changers, no mass land denial, no chained extra turns, and no early-game two-card infinite combos (later is fine).'],
-['4','Optimized','Built to win quickly. No restrictions beyond the banned list. Any number of Game Changers.'],
-['5','cEDH','Competitive metagame play. Same rules as Bracket 4; the difference is intent and the tournament-style metagame.']];
+['1','Exhibition','Flexible rules guided by the "rule of cool," with thematic decks that give up power for flavor, novelty or fun. Around 9 turns of setup before anyone loses. Unless your pod agrees otherwise: no Game Changers, at most one intentional extra turn, no two-card combos that create a loop, lock or win, and no mass land denial.'],
+['2','Battlecruiser','Low-pressure, proactive games that show off each deck, with win conditions you can see coming over several turns. Around 8 turns of setup. Same limits as Bracket 1: no Game Changers, at most one extra turn, no two-card combos, no mass land denial. The difference from Bracket 1 is synergy.'],
+['3','Clash','Dynamic, splashy games with consistent game plans and regular disruption, and archetypal win conditions that turn a strong board into a win in a turn or two. Around 7 turns. Up to three Game Changers, none from the Permanent Fast Mana category; at most one extra turn; no two-card combos; no mass land denial.'],
+['4','High-Power','Explosive games full of potent threats, incisive disruption and protection, with abrupt wins from little or no board. Around 5 turns. Up to six Game Changers, with at most three from the Permanent Fast Mana category, and no mass land denial. Extra turns and two-card combos are fine.'],
+['5','Unlimited','Fast, intricate games with thin margins for error, where players put winning first and games can end on any turn. No deck restrictions. If you want Commander at its most competitive, look at cEDH: decks tuned to battle a metagame of only the best cards and strategies.']];
+const BR_STEPS=['synergy','Game Changers','fast mana','no restrictions'];
 
 /* ---- section renderers ---- */
 function rGloss(){
@@ -9471,7 +9510,7 @@ function rTrig(){return card('Triggered abilities',h('div',{class:'stack'},TRIGG
 function rRepl(){return card('Replacement vs prevention effects',h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th></th><th>Replacement</th><th>Prevention</th></tr></thead><tbody>${REPL_ROWS.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`}))}
 function rFormats(){return h('div',{class:'stack'},card('Common formats',h('div',{class:'tablewrap',html:`<table class="tbl-sm"><thead><tr><th>Format</th><th>Deck</th><th class="r">Life</th><th>Notes</th></tr></thead><tbody>${FORMAT_ROWS.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="r num">${r[2]}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table>`})),h('div',{class:'callout'},'Banned and restricted lists and which sets are legal change several times a year. Check the official Banned and Restricted page on magic.wizards.com before building or buying for a tournament.'))}
 function rBrackets(){const gc=(window.HG_DATA&&HG_DATA.gameChangers)||[];
-  return h('div',{class:'stack'},card('Commander Brackets',h('div',{class:'stack'},BRACKETS.map(b=>h('div',{class:'step'},h('div',{class:'h'},h('span',{},'Bracket '+b[0]+' · '+b[1])),h('p',{class:'muted',style:'margin:6px 0 0'},b[2]))),h('div',{class:'hint'},'This is a summary of the official guidance. Wizards of the Coast updates the wording and the Game Changers list from time to time, so confirm on their Commander pages. A list can only show a minimum bracket; intent and your pod decide the rest.'))),
+  return h('div',{class:'stack'},card('Commander Brackets',h('div',{class:'stack'},h('p',{class:'muted',style:'margin:0'},'A way to talk about what kind of game you want before you shuffle up. These are baseline expectations, not hard rules: your pod can agree to change them. What changes at each step: '+BR_STEPS.map((x,i)=>(i+1)+' to '+(i+2)+', '+x).join('; ')+'.'),BRACKETS.map(b=>h('div',{class:'step'},h('div',{class:'h'},h('span',{},'Bracket '+b[0]+' · '+b[1])),h('p',{class:'muted',style:'margin:6px 0 0'},b[2]))),h('div',{class:'step'},h('div',{class:'h'},h('span',{},'Permanent Fast Mana')),h('p',{class:'muted',style:'margin:6px 0 0'},'These Game Changers count against the fast mana limits: '+HG_PFM_NAMES.join(', ')+'.')),h('div',{class:'hint'},'This is a summary of the official guidance (beta update of 14 December 2026). Wizards of the Coast updates the wording and the Game Changers list from time to time, so confirm on their Commander pages. A list can only show a minimum bracket; intent and your pod decide the rest.'))),
     card('Game Changers in this app\'s data ('+gc.length+')',h('div',{class:'pill-list'},gc.slice().sort().map(n=>h('span',{class:'chip gold'},n.replace(/\b\w/g,c=>c.toUpperCase())))),null))}
 function rAnat(){
   const parts=[['1','Name','Identifies the card. Some cards have two faces.'],['2','Mana cost','What you pay to cast it. Its total is the mana value.'],['3','Art','No game effect, except to show which card it is.'],['4','Type line','Card types, supertypes (Legendary, Basic, Snow) and subtypes (Elf, Equipment). Rules refer to these constantly.'],['5','Set symbol and rarity','Which set the printing is from, colour-coded by rarity.'],['6','Rules text','What the card does. Italic text in parentheses is reminder text and has no rules effect.'],['7','Flavour text','Story only. No rules effect.'],['8','Power / toughness','Creature size. Planeswalkers show loyalty here instead. Battles show defense.'],['9','Collector info','Set code, number, artist, language. Useful for finding the exact printing.']];
@@ -9897,7 +9936,7 @@ function openPalette(){
 }
 
 /* ===== About, privacy and legal page ===== */
-const HG_VERSION='6.23.0';
+const HG_VERSION='6.24.0';
 const HG_REPO_URL=''; /* set this to the public GitHub repository address when it exists */
 const HG_FAN_NOTICE='Hidden Gibbon Command is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.';
 function aboutView(){
@@ -10855,11 +10894,11 @@ const DK_W0={q:1,role:1,plan:1,curve:1,mana:1,brk:1};
 const DOC_BUILDS=[
  {id:'balanced',name:'Balanced',blurb:'The all-round version. Every measure counts about equally.',w:{...DK_W0},land:0,bracket:null,price:0,color:'#6aa9ff'},
  {id:'synergy',name:'Tight synergy',blurb:'Keeps the cards that work with your commander and with each other, even when a generic staple is stronger on its own.',w:{q:0.6,role:0.8,plan:2,curve:0.9,mana:0.9,brk:1},land:0,bracket:null,price:0,color:'#e9a56a'},
- {id:'power',name:'Optimized power',blurb:'Goes for the strongest cards and the best answers, lower to the ground, and accepts a higher bracket.',w:{q:1.7,role:1.1,plan:0.9,curve:1.3,mana:1.1,brk:0.4},land:-1,bracket:4,price:0,color:'#f27373'},
+ {id:'power',name:'High power',blurb:'Goes for the strongest cards and the best answers, lower to the ground, and accepts a higher bracket.',w:{q:1.7,role:1.1,plan:0.9,curve:1.3,mana:1.1,brk:0.4},land:-1,bracket:4,price:0,color:'#f27373'},
  {id:'smooth',name:'Smooth mana',blurb:'Trades a little power for a stable mana base: more lands and ramp, fewer awkward colour demands.',w:{q:0.9,role:1.35,plan:0.9,curve:1.1,mana:2,brk:1},land:2,bracket:null,price:0,color:'#4fd8ae'},
  {id:'interactive',name:'Interactive',blurb:'Keeps more removal, protection and answers so you can respond to what opponents do.',w:{q:1,role:1.5,plan:0.8,curve:1,mana:1,brk:1},land:0,bracket:null,price:0,color:'#d67ad9',more:{removal:2,protection:1,counter:1,sweeper:0}},
  {id:'fast',name:'Fast and low',blurb:'A lower curve with fewer expensive cards and fewer lands, built to act early.',w:{q:1,role:0.9,plan:1.2,curve:2.2,mana:1,brk:1},land:-2,bracket:null,price:0,color:'#f0b24a'},
- {id:'casual',name:'Casual (bracket 2)',blurb:'Avoids Game Changers, fast mana, tutors and infinite combos and leans toward cheaper cards.',w:{q:0.8,role:1,plan:1.3,curve:1,mana:1,brk:2},land:0,bracket:2,price:1,color:'#9be8aa'}];
+ {id:'casual',name:'Casual (bracket 2)',blurb:'Avoids Game Changers, fast mana, two-card combos and extra-turn chains, and leans toward cheaper cards.',w:{q:0.8,role:1,plan:1.3,curve:1,mana:1,brk:2},land:0,bracket:2,price:1,color:'#9be8aa'}];
 const DOC_CUST={w:{q:1,role:1,plan:1,curve:1,mana:1,brk:1},land:0,bracket:0};
 function docBuildById(id){
   if(id==='custom')return {id:'custom',name:'Your custom build',blurb:'Built from your own sliders.',w:{...DOC_CUST.w},land:DOC_CUST.land,bracket:DOC_CUST.bracket||null,price:0,color:'#b6a2ff'};
@@ -10876,7 +10915,7 @@ function dkState(units,A,P,B){
     if(k.creature)st.creatures++;
     for(const [id,w] of k.roles){st.role[id]=(st.role[id]||0)+w;(st.rq[id]=st.rq[id]||[]).push(k.rq)}
     st.curve[dkBucket(k)]++;
-    if(r.gc)st.gc++;if(k.fast)st.fast++;if(k.tutorish)st.tutor++;if(k.xt)st.xt++;st.price+=k.price;
+    if(r.gc)st.gc++;if(r.card&&hgIsPFM(r.card.name))st.pfm=(st.pfm||0)+1;if(k.fast)st.fast++;if(k.tutorish)st.tutor++;if(k.xt)st.xt++;st.price+=k.price;
     for(const p of DK_PAYOFF)if(p.sup(r,u.card,k))st.sup[p.id]=(st.sup[p.id]||0)+1;
     const mc=u.card.mana_cost||'';for(const m of mc.matchAll(/\{([WUBRG])\}|\{([WUBRG])\/[WUBRG2P]\}/g)){const c=m[1]||m[2];st.pip[c]=(st.pip[c]||0)+1;st.pipTot++}}
   return st}
@@ -10970,10 +11009,10 @@ function dkScore(u,st,A,P,B){
   else if(have<T*0.8){cv+=1.5;cpos='It sits in a thin part of your curve (mana value '+(b>=6?'6+':b)+').'}
   if(k.eff>=5&&!k.roles.has('finisher')&&!k.roles.has('sweeper')&&k.q<0.5){const pen=(k.eff-4)*1.6*(1-k.q);cv-=pen;ctxt=(ctxt?ctxt+' ':'')+'At '+k.cm+' mana it is a heavy card for what it does'+(st.curve[5]+st.curve[6]>8?' and you already run '+(st.curve[5]+st.curve[6])+' cards that cost 5 or more':'')+'.'}
   else if(k.cm<=2&&k.q>=0.4){cv+=1.2;cpos=(cpos?cpos+' ':'')+'It is cheap, so it is easy to fit in alongside other plays.'}
-  /* optimized and cEDH tables want fast, cheap mana: slow ramp is a real cost there */
+  /* High-Power and Unlimited tables want fast, cheap mana: slow ramp is a real cost there */
   if(tgt>=4&&k.roles.has('ramp')){const nk=norm(u.name);const stp=typeof DF_KB_TIER!=='undefined'&&((DF_KB_TIER.get(nk)||{}).tier>=3);const fastM=typeof DF_FAST!=='undefined'&&DF_FAST.has(nk);
     if(fastM&&k.cm<=2){cv+=2;cpos=(cpos?cpos+' ':'')+'Fast mana is what a bracket '+tgt+' table is built on.'}
-    else if(k.cm>=4&&!stp){cv-=tgt>=5?5:3.5;ctxt=(ctxt?ctxt+' ':'')+'At '+k.cm+' mana this is slow ramp for a bracket '+tgt+' deck. Optimized lists want mana rocks and dorks that cost 2 or less.'}
+    else if(k.cm>=4&&!stp){cv-=tgt>=5?5:3.5;ctxt=(ctxt?ctxt+' ':'')+'At '+k.cm+' mana this is slow ramp for a bracket '+tgt+' deck. High-Power lists want mana rocks and dorks that cost 2 or less.'}
     else if(k.cm===3&&!stp){cv-=1.2;ctxt=(ctxt?ctxt+' ':'')+'Three-mana ramp is slow for bracket '+tgt+'.'}}
   if(k.freeNote)cpos=(cpos?cpos+' ':'')+k.freeNote;
   comps.curve={v:cv*W.curve*1.6,neg:ctxt,pos:cpos};
@@ -10987,11 +11026,13 @@ function dkScore(u,st,A,P,B){
   /* (6) bracket and table fit */
   let bv=0,btxt=null,bpos=null;
   const combo=A.combo8&&A.combo8.pieceSet&&A.combo8.pieceSet.has((window.HGP&&window.HGP.NZ)?window.HGP.NZ(u.name):norm(u.name));
-  if(combo){if(tgt>=3){bv+=8;bpos='It is a piece of a combo this list can assemble.'}else{bv-=4;btxt='It is a combo piece, and a bracket '+tgt+' table does not expect infinite combos.'}}
-  const gcLimit=tgt>=4?99:tgt===3?3:0;
+  if(combo){if(tgt>=4){bv+=8;bpos='It is a piece of a combo this list can assemble.'}else{bv-=4;btxt='It is a combo piece, and a bracket '+tgt+' table does not expect two-card combos.'}}
+  const gcLimit=tgt>=5?99:tgt===4?6:tgt===3?3:0;const isPfm=hgIsPFM(u.name),pfmLimit=tgt>=5?99:tgt===4?3:0;
   if(r.gc){if(st.gc>gcLimit){bv-=(tgt<=2?7:5);btxt='It is a Game Changer, and this list runs '+st.gc+' (bracket '+tgt+' allows '+(gcLimit===0?'none':'up to '+gcLimit)+').'}else{bpos=(bpos?bpos+' ':'')+'It is a Game Changer, which is allowed at this bracket.'}}
-  if(tgt<=2&&(k.fast||k.tutorish||k.xt)){bv-=4;btxt=(btxt?btxt+' ':'')+(k.fast?'Fast mana':k.tutorish?'Tutors':'Extra turns')+' push a deck past bracket 2.'}
-  if(tgt>=4&&(k.tutorish||k.fast)){bv+=3;bpos=(bpos?bpos+' ':'')+'Optimized lists want '+(k.fast?'fast mana':'tutors')+'.'}
+  if(isPfm&&(st.pfm||0)>pfmLimit){bv-=5;btxt=(btxt?btxt+' ':'')+'It is permanent fast mana, and bracket '+tgt+' allows '+(pfmLimit?'up to '+pfmLimit:'none')+'.'}
+  if(tgt<=3&&k.xt&&(st.xt||0)>1){bv-=4;btxt=(btxt?btxt+' ':'')+'Brackets 1 to 3 expect one extra-turn card at most.'}
+  if(tgt<=2&&k.fast&&!isPfm){bv-=2;btxt=(btxt?btxt+' ':'')+'Fast mana makes a deck play above bracket 2.'}
+  if(tgt>=4&&(k.tutorish||k.fast)){bv+=3;bpos=(bpos?bpos+' ':'')+'High-Power lists want '+(k.fast?'fast mana':'tutors')+'.'}
   if(B.price&&k.price>8){bv-=Math.min(6,(k.price-8)*0.3);btxt=(btxt?btxt+' ':'')+'At about $'+k.price.toFixed(0)+' it is one of the pricier cards in a build meant to stay cheap.'}
   comps.brk={v:bv*(B.id==='casual'?1:Math.max(0.5,W.brk)),neg:btxt,pos:bpos};
   /* (7) conflicts: things that work against this deck */
@@ -11281,7 +11322,8 @@ function docPaint(keepScroll,keptName){
    then dfSelect() picks cards for lands, roles (ramp, draw, removal...), the chosen archetypes, and the best of the rest,
    keeping to the chosen bracket and budget. dfSelect is pure (no network, no DOM) so it can be tested directly. */
 const DF={mode:'cut',text:'',cmd:'',cmd2:'',themes:new Set(),tribe:'',bracket:3,budget:'',useOwned:true,busy:false,err:'',res:null,excluded:new Set(),ctx:null,A:null,missing:[],cmdCard:null,cmdCard2:null,note:'',_bracketAuto:true,must:'',ban:'',combos:'off',strats:new Set()};
-const DF_BR={1:{name:'Exhibition',gc:0,xt:0,tut:0,deny:false},2:{name:'Core',gc:0,xt:1,tut:1,deny:false},3:{name:'Upgraded',gc:3,xt:2,tut:3,deny:false},4:{name:'Optimized',gc:99,xt:99,tut:6,deny:true},5:{name:'cEDH',gc:99,xt:99,tut:12,deny:true}};
+/* official brackets, beta update of 14 Dec 2026 (see analysis.js). pfm = Permanent Fast Mana cards allowed; tutors are no longer limited */
+const DF_BR={1:{name:HG_BR_NAMES[1],gc:0,pfm:0,xt:1,tut:99,deny:false,combo:false},2:{name:HG_BR_NAMES[2],gc:0,pfm:0,xt:1,tut:99,deny:false,combo:false},3:{name:HG_BR_NAMES[3],gc:3,pfm:0,xt:1,tut:99,deny:false,combo:false},4:{name:HG_BR_NAMES[4],gc:6,pfm:3,xt:99,tut:99,deny:false,combo:true},5:{name:HG_BR_NAMES[5],gc:99,pfm:99,xt:99,tut:99,deny:true,combo:true}};
 const DF_LANDS={1:37,2:37,3:36,4:34,5:30};
 const DF_ROLES=[
   {id:'ramp',label:'Ramp',tags:['rock','dork','landramp','fastmana','ramp'],quota:[10,10,10,11,12],why:'Mana acceleration so your spells come down a turn sooner.',
@@ -11474,7 +11516,7 @@ function dfStats(res,ctx){
 /* ---------- UI ---------- */
 const DF_BUDGETS=[['','No limit'],['50','$50'],['100','$100'],['250','$250'],['500','$500'],['1000','$1,000']];
 function dfOptions(repaintTop){
-  const bracket=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap',role:'group','aria-label':'Bracket'},[1,2,3,4,5].map(n=>h('button',{type:'button','data-bracket':n,class:'btn sm'+(DF.bracket===n?' primary':''),'aria-pressed':DF.bracket===n?'true':'false',onclick:()=>{DF.bracket=n;if(n<4&&DF.themes.has('mld')){DF.themes.delete('mld');toast('Mass land denial is only allowed at brackets 4 and 5, so it was taken off.')}DF._bracketAuto=false;repaintTop()}},n+' '+DF_BR[n].name)));
+  const bracket=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap',role:'group','aria-label':'Bracket'},[1,2,3,4,5].map(n=>h('button',{type:'button','data-bracket':n,class:'btn sm'+(DF.bracket===n?' primary':''),'aria-pressed':DF.bracket===n?'true':'false',onclick:()=>{DF.bracket=n;if(n<5&&DF.themes.has('mld')){DF.themes.delete('mld');toast('Mass land denial is only expected at bracket 5, so it was taken off.')}DF._bracketAuto=false;repaintTop()}},n+' '+DF_BR[n].name)));
   const bud=h('input',{id:'df-budget',type:'number',min:'0',step:'5',inputmode:'decimal',placeholder:'No limit','aria-label':DF.mode==='fill'?'Budget for the added cards in dollars':'Total budget in dollars',value:DF.budget,style:'width:130px'});
   bud.oninput=()=>{DF.budget=bud.value};
   const presets=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},DF_BUDGETS.map(([v,l])=>h('button',{type:'button',class:'btn sm','data-budget':v,onclick:()=>{DF.budget=v;bud.value=v}},l)));
@@ -11488,7 +11530,7 @@ function dfOptions(repaintTop){
     hasColl?h('label',{class:'row',style:'gap:8px'},own,h('span',{},'Use my collection first (owned cards are free and get picked first)')):null,
     h('div',{class:'stack',style:'gap:4px'},h('b',{},'Combos'),
       seg([['off','None on purpose'],['some','A few'],['lots','Build around combos']],DF.combos,v=>{DF.combos=v;repaintTop()}),
-      h('div',{class:'hint'},DF.bracket<=2?'Bracket 1 and 2 tables do not expect combos, so this stays off there.':DF.combos==='off'?'The Doctor will not go looking for combos. Any it finds by accident are not counted.':'Looks for combos that use your commander or cards that fit your plan, checks them with Commander Spellbook, and builds them in within your bracket and budget.')),
+      h('div',{class:'hint'},DF.bracket<=3?'Brackets 1 to 3 do not expect two-card combos, so this stays off there.':DF.combos==='off'?'The Doctor will not go looking for combos. Any it finds by accident are not counted.':'Looks for combos that use your commander or cards that fit your plan, checks them with Commander Spellbook, and builds them in within your bracket and budget.')),
     DF.mode==='cut'?null:h('div',{class:'stack',style:'gap:4px'},h('b',{},'Strategy focus'),h('div',{class:'hint'},'Optional, up to three. These change how the deck plays, on top of the archetypes: more draw, more ramp, go wide with tokens, go tall with one big threat and so on.'),dfStratChips(repaintTop)),
     h('details',{class:'df-more',open:(DF.must||DF.ban)?'':null},h('summary',{},'Optional: cards you want in, and cards to leave out'),
       h('div',{class:'grid g2',style:'margin-top:8px'},
@@ -12017,7 +12059,7 @@ function dfBracketQ(f,a,c,M){
 }
 function dfFeat(ctx,M,c){
   const a=dfAnn(ctx,c);if(a.pow==null)a.pow=Number(c.power)||0;
-  const f={c,a,name:c.name,key:norm(c.name),b:a.b,cre:a.cre?1:0,gc:dfIsGC(c,ctx._gcSet)?1:0,tut:a.tags.has('tutor')?1:0,xt:a.tags.has('extraturn')?1:0,deny:a.tags.has('landdenial'),fast:a.tags.has('fastmana')};
+  const f={c,a,name:c.name,key:norm(c.name),b:a.b,cre:a.cre?1:0,gc:dfIsGC(c,ctx._gcSet)?1:0,tut:a.tags.has('tutor')?1:0,xt:a.tags.has('extraturn')?1:0,deny:a.tags.has('landdenial'),fast:a.tags.has('fastmana'),pfm:hgIsPFM(c.name)?1:0};
   f.side=M.archs.map(x=>dfArchSide(x.def,a,M.tribe));
   f.pk=M.pks.map(p=>dfPkgHit(p.p,a,f.side[p.ai])?1:0);
   f.roles=M.roleDefs.map(r=>r.tags.some(t=>a.tags.has(t))&&dfRoleOk(r.id,c,a)?1:0);
@@ -12040,7 +12082,7 @@ function dfNewState(M){return {roles:new Array(M.roleDefs.length).fill(0),pk:new
 function dfAdd(st,f,s){
   for(let i=0;i<f.roles.length;i++)if(f.roles[i])st.roles[i]+=s;
   for(let i=0;i<f.pk.length;i++)if(f.pk[i])st.pk[i]+=s;
-  st.curve[f.b]+=s;st.cre+=s*f.cre;st.gc+=s*f.gc;st.tut+=s*f.tut;st.xt+=s*f.xt;st.spent+=s*f.cost;st.sumQ+=s*f.Q;st.n+=s;
+  st.curve[f.b]+=s;st.cre+=s*f.cre;st.gc+=s*f.gc;st.pfm=(st.pfm||0)+s*(f.pfm||0);st.tut+=s*f.tut;st.xt+=s*f.xt;st.spent+=s*f.cost;st.sumQ+=s*f.Q;st.n+=s;
   for(let i=0;i<f.side.length;i++){const sd=f.side[i];if(sd==='en')st.en[i]+=s;else if(sd==='pay')st.pay[i]+=s;else if(sd==='both'){st.en[i]+=0.7*s;st.pay[i]+=0.7*s}}
   if(s>0)st.names.add(f.key);else st.names.delete(f.key);
 }
@@ -12059,13 +12101,13 @@ function dfJ(st,M,lam){
 /* can this card go in? (hard rules: bracket, legality was checked earlier) */
 function dfAllowed(st,f,M,rules){
   if(rules.relaxBr)return !(rules.budget&&st.spent+f.cost>rules.budget);
-  if(f.gc&&st.gc+1>M.BR.gc)return false;
+  if(f.gc&&st.gc+1>M.BR.gc)return false;if(f.pfm&&(st.pfm||0)+1>M.BR.pfm)return false;
   if(f.deny&&!M.BR.deny)return false;
   if(f.xt&&st.xt+1>M.BR.xt)return false;
   if(f.tut&&st.tut+1>M.BR.tut)return false;
   if(rules.capCard&&!f.own&&f.cost>rules.capCard)return false;
   if(rules.budget&&st.spent+f.cost>rules.budget)return false;
-  if(M.bracket<=3){const cm=dfComboMapC.get(f.key);if(cm)for(const x of cm){if((M.bracket<=2||x.early)&&(st.names.has(x.p)||rules.baseNames.has(x.p)))return false}}
+  if(!M.BR.combo){const cm=dfComboMapC.get(f.key);if(cm)for(const x of cm){if((st.names.has(x.p)||rules.baseNames.has(x.p)))return false}}
   return true;
 }
 function dfSolve(M,U,base,need,lam,rules,keep){
@@ -12216,7 +12258,7 @@ function dfSelect(ctx,opts){
   if((ctx._relaxed||[]).includes('budget')&&budget&&spent>budget)warn.push('There were not enough fitting cards inside your budget, so this list runs over it by '+fmt$(spent-budget)+'. Raise the budget or loosen the bracket to get a tighter list.');
   if((ctx._relaxed||[]).includes('bracket'))warn.push('There were not enough cards that fit Bracket '+M.bracket+' in your colors, so a few cards go past its limits (Game Changers, tutors, extra turns or combos). Pick more archetypes, raise the bracket or swap them out.');
   if((ctx.mustMissing||[]).length)warn.push('Left out of the deck because they are not legal here, are outside your colors, or could not be found: '+ctx.mustMissing.join(', ')+'.');
-  if(pinFeats.length&&final.gc>M.BR.gc)warn.push('Your must-include cards put the deck over the Game Changer limit for Bracket '+M.bracket+'. Raise the bracket or drop one.');
+  if(pinFeats.length&&final.gc>M.BR.gc)warn.push('Your must-include cards put the deck over the Game Changer limit for Bracket '+M.bracket+'. Raise the bracket or drop one.');if(pinFeats.length&&(final.pfm||0)>M.BR.pfm)warn.push('Your must-include cards include more permanent fast mana than Bracket '+M.bracket+' allows ('+(M.BR.pfm?'up to '+M.BR.pfm:'none')+'). Raise the bracket or drop one.');
   if(budget&&spent<budget*0.8&&ctx.fullBuild)warn.push('Used '+fmt$(spent)+' of '+fmt$(budget)+'. The Doctor only spends where a card makes the deck better for this bracket, so it left the rest. If you want it to spend more, raise the bracket, add archetypes, or list cards you want under Must include.');
   return {picks,lands:landOut,basics,spent,got,gc:final.gc,warn,creTarget:M.creT,plans:M.archs.map(x=>({key:x.key,label:x.label,kind:'user',id:x.def.id,desc:x.def.desc})),archSummary,onPlanPct:picks.length?Math.round(100*onPlan/picks.length):0,lambda:lam,quota:M.roleDefs.map((r,i)=>({id:r.id,label:r.label,quota:M.quota[i],have:Math.round(final.roles[i])}))};
 }
@@ -12239,7 +12281,7 @@ function dfThemeChips(onchange){
     row.append(h('span',{class:'df-chipgroup'},g));
     for(const t of DF_ARCH.filter(x=>x.group===g)){
       const on=DF.themes.has(t.id);
-      row.append(h('button',{type:'button',class:'btn sm'+(on?' primary':''),'aria-pressed':on?'true':'false','data-theme-id':t.id,title:t.desc,onclick:()=>{if(DF.themes.has(t.id))DF.themes.delete(t.id);else{DF.themes.add(t.id);if(t.id==='mld'&&DF.bracket<4){DF.bracket=4;DF._bracketAuto=false;toast('Mass land denial is only allowed at brackets 4 and 5, so the bracket is now 4 (Optimized).');}}onchange()}},t.name,sug.has(t.id)&&!on?h('span',{class:'hint',style:'margin-left:4px'},'(fits your commander)'):null))}
+      row.append(h('button',{type:'button',class:'btn sm'+(on?' primary':''),'aria-pressed':on?'true':'false','data-theme-id':t.id,title:t.desc,onclick:()=>{if(DF.themes.has(t.id))DF.themes.delete(t.id);else{DF.themes.add(t.id);if(t.id==='mld'&&DF.bracket<5){DF.bracket=5;DF._bracketAuto=false;toast('Mass land denial is only expected at bracket 5, so the bracket is now 5 (Unlimited).');}}onchange()}},t.name,sug.has(t.id)&&!on?h('span',{class:'hint',style:'margin-left:4px'},'(fits your commander)'):null))}
     wrap.append(row)}
   if(sel>3)wrap.append(h('div',{class:'hint'},'More than three plans spreads the deck thin. Two or three works best.'));
   return wrap;
@@ -12290,7 +12332,7 @@ async function dfRun(){
     DF.ctx=ctx;DF.note='Choosing the best 100…';dfPaint();
     await new Promise(r=>setTimeout(r,30));
     dfReselect();
-    if(DF.combos&&DF.combos!=='off'&&ctx.bracket>=3&&DF.res){
+    if(DF.combos&&DF.combos!=='off'&&ctx.bracket>=4&&DF.res){
       DF.note='Checking combos that fit with Commander Spellbook…';dfPaint();
       await dfPlanCombos(ctx,DF.combos);
       if(ctx.comboPlan.length)dfReselect()}
@@ -12305,7 +12347,7 @@ async function dfRun(){
    pieces are all legal and affordable, and pin their pieces. Falls back to the built-in combo list when offline. */
 async function dfPlanCombos(ctx,level){
   ctx.comboPlan=[];ctx.pinCards=(ctx._userPins||[]).slice();
-  const M=ctx._M;if(!M||M.bracket<3||!ctx._feat||level==='off')return;
+  const M=ctx._M;if(!M||!M.BR.combo||!ctx._feat||level==='off')return;
   const want=({some:{3:1,4:2,5:3},lots:{3:2,4:4,5:6}}[level]||{})[M.bracket]||1;
   const elig=new Map();for(const [n,f] of ctx._feat){if(f.isLand||dfNames(n).some(x=>(ctx.excluded&&ctx.excluded.has(x))||ctx.have.includes(x)))continue;elig.set(norm(n),f);elig.set(norm(n.split('//')[0]),f)}
   const cmdSet=new Set(ctx.cmdNames.flatMap(n=>[norm(n),norm(n.split('//')[0])]));
@@ -12329,11 +12371,11 @@ async function dfPlanCombos(ctx,level){
     for(const n of c.cards){const k=norm(n),k2=norm(n.split('//')[0]);
       if(cmdSet.has(k)||cmdSet.has(k2)||baseSet.has(k)||baseSet.has(k2))continue;
       const f=elig.get(k)||elig.get(k2);if(!f){ok=false;break}
-      if(f.deny&&!M.BR.deny){ok=false;break}if(f.xt&&!M.BR.xt){ok=false;break}
+      if(f.deny&&!M.BR.deny){ok=false;break}if(f.xt&&M.BR.xt<2){ok=false;break}
       cost+=f.own?0:(f.price||0.5);q+=f.Q;newP.push(f)}
     if(!ok||!newP.length)continue;
     const budget=Number(ctx.budget)||0;if(budget&&cost>budget*0.3)continue;
-    const gcN=newP.filter(f=>f.gc).length;if(gcN>M.BR.gc)continue;
+    const gcN=newP.filter(f=>f.gc).length;if(gcN>M.BR.gc)continue;if(newP.filter(f=>f.pfm).length>M.BR.pfm)continue;
     const score=q/newP.length+(c.cards.length===2?3:c.cards.length===3?1.5:0)+(c.cards.length-newP.length)*2.5-(budget?cost/budget*8:cost/60);
     cand.push({c,newP,score,cost})}
   cand.sort((a,b)=>b.score-a.score);
@@ -12550,8 +12592,8 @@ const DF_ARCH_MORE=[
  {id:'offspring',name:'Copies of creatures (offspring & myriad)',group:'Counters & tokens',desc:'Make token copies of your creatures.',cre:26,en:R_('offspring|myriad|create a token that\'s a copy of'),pay:R_('whenever a nontoken creature|tokens? you control|whenever one or more tokens'),kw:['offspring','myriad','token that\'s a copy']}
 ];
 for(const d of DF_ARCH_MORE)if(!DF_ARCH_BY.has(d.id)){DF_ARCH.push(d);DF_ARCH_BY.set(d.id,d)}
-/* Mass land denial: destroy or lock everyone's lands, then win on the empty board. Only allowed at brackets 4 and 5. */
-(function(){const d={id:'mld',name:'Mass land denial (bracket 4+)',group:'Control & table',desc:'Armageddon-style wipes and land locks, timed so you come out ahead. Only allowed at brackets 4 and 5.',cre:16,
+/* Mass land denial: destroy or lock everyone's lands, then win on the empty board. Only expected at bracket 5. */
+(function(){const d={id:'mld',name:'Mass land denial (bracket 5)',group:'Control & table',desc:'Armageddon-style wipes and land locks, timed so you come out ahead. Only expected at bracket 5.',cre:16,
   roleAdj:{ramp:4,removal:-1,sweeper:0,protection:1,finisher:1},
   en:R_('destroy all lands|each player sacrifices [^.]*lands?|lands (don.t|do not) untap|lands? (your )?opponents control (don.t|do not) untap|nonbasic lands are mountains|players can.t play lands|return all lands|destroy all (nonbasic )?lands|sacrifices? (a|two|all) lands?'),
   pay:R_('add \\{|mana rocks?|artifacts? you control|untap all|lands you control|play lands from your graveyard|return (all )?land cards from your graveyard'),
@@ -12563,7 +12605,7 @@ for(const d of DF_ARCH_MORE)if(!DF_ARCH_BY.has(d.id)){DF_ARCH.push(d);DF_ARCH_BY
 DF.view='img';DF.group='job';
 const DF_COLS={W:'#e6dca0',U:'#4f9be0',B:'#9a86b0',R:'#e0614f',G:'#4fae6a',C:'#a3a3a3'};
 const DF_CNAME={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'};
-const DF_BNAME=['','Exhibition','Core','Upgraded','Optimized','cEDH'];
+const DF_BNAME=['',HG_BR_NAMES[1],HG_BR_NAMES[2],HG_BR_NAMES[3],HG_BR_NAMES[4],HG_BR_NAMES[5]];
 const dfMoney=n=>n?fmt$(n):'free';
 
 function dfDonut(items,label){
@@ -13120,7 +13162,9 @@ function bdLoad(){if(BD)return BD;let o=null;try{o=Store.get(BD_KEY,null)}catch(
   BD=Object.assign({decks:[],cur:null,view:'list',group:'type',sort:'mv',target:'main',onlyCI:true,size:'m'},o||{});
   BD.decks=(BD.decks||[]).filter(d=>d&&d.id).map(d=>Object.assign({name:'',format:'Commander',cards:[],updated:Date.now()},d,{cards:(d.cards||[]).filter(e=>e&&e.name)}));
   if(!BD.decks.some(d=>d.id===BD.cur))BD.cur=BD.decks[0]?BD.decks[0].id:null;return BD}
-function bdSave(){try{Store.set(BD_KEY,BD)}catch(e){}}
+/* screen-only fields (__c is the whole Scryfall card) are never saved or kept in undo steps: they are looked up again */
+const bdJSON=v=>JSON.stringify(v,(k,x)=>k.startsWith('__')?undefined:x);
+function bdSave(){try{Store.set(BD_KEY,JSON.parse(bdJSON(BD)))}catch(e){}}
 function bdCur(){bdLoad();let d=BD.decks.find(x=>x.id===BD.cur);if(!d){d=bdNewDeck();}return d}
 function bdNewDeck(name){bdLoad();const d={id:uid(),name:name||'',format:'Commander',cards:[],created:Date.now(),updated:Date.now()};BD.decks.unshift(d);BD.cur=d.id;bdSave();BDV.hist=[];BDV.redo=[];return d}
 const bdKey=()=>Math.random().toString(36).slice(2,9);
@@ -13177,7 +13221,11 @@ function bdSorter(by){return (a,b)=>{const ca=a.__c,cb=b.__c;
   return a.name.localeCompare(b.name)}}
 
 /* ---------------------------------------------------------------- owned */
-function bdHave(e,owned){return isBasicName(e.name)?e.qty:ownedOf(owned,e.name)}
+/* copies the decks ahead of this one already use (a deck that isn't saved yet comes after all of them); nothing when cards are shared */
+function bdUsedElsewhere(d){const used=new Map();try{if(deckShare())return used;const al=deckAlloc();const order=deckAllocOrder();const me=d&&d.collId?order.indexOf(d.collId):-1;
+  for(let i=0;i<order.length;i++){if(me>=0&&i>=me)break;const m=al.get(order[i]);if(m)for(const [k,n] of m)used.set(k,(used.get(k)||0)+n)}}catch(e){}return used}
+function bdTotal(e,owned){return isBasicName(e.name)?e.qty:ownedOf(owned,e.name)}
+function bdHave(e,owned){if(isBasicName(e.name))return e.qty;const used=(BDV.used&&BDV.used.get(dkCanon(e.name)))||0;return Math.max(0,ownedOf(owned,e.name)-used)}
 function bdOwned(e,owned){if(e.own===true)return true;if(e.own===false)return false;return isBasicName(e.name)||bdHave(e,owned)>=e.qty}
 
 /* ---------------------------------------------------------------- deck rules */
@@ -13193,10 +13241,10 @@ function bdIssues(e,c,d,ci){const out=[];if(!c){if(e.bad)out.push('Scryfall does
 function bdCount(d,sec){return d.cards.filter(e=>sec?e.sec===sec:(e.sec==='main'||e.sec==='commander')).reduce((s,e)=>s+e.qty,0)}
 
 /* ---------------------------------------------------------------- changes (with undo) */
-function bdSnap(){const d=bdCur();BDV.hist.push(JSON.stringify(d.cards));if(BDV.hist.length>60)BDV.hist.shift();BDV.redo=[]}
+function bdSnap(){const d=bdCur();BDV.hist.push(bdJSON(d.cards));if(BDV.hist.length>60)BDV.hist.shift();BDV.redo=[]}
 function bdTouch(){const d=bdCur();d.updated=Date.now();bdSave()}
-function bdUndo(){const d=bdCur();const s=BDV.hist.pop();if(!s){toast('Nothing to undo.');return}BDV.redo.push(JSON.stringify(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Undone')}
-function bdRedo(){const d=bdCur();const s=BDV.redo.pop();if(!s)return;BDV.hist.push(JSON.stringify(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Redone')}
+function bdUndo(){const d=bdCur();const s=BDV.hist.pop();if(!s){toast('Nothing to undo.');return}BDV.redo.push(bdJSON(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Undone')}
+function bdRedo(){const d=bdCur();const s=BDV.redo.pop();if(!s)return;BDV.hist.push(bdJSON(d.cards));d.cards=JSON.parse(s);bdTouch();bdPaint();toast('Redone')}
 /* add a card (a Scryfall card object). Returns a short message for the toast. */
 function bdAddCard(c,sec,qty,opts){opts=opts||{};const d=bdCur();if(!c)return '';sec=sec||BD.target||'main';qty=qty||1;
   const fm=HGFmt.get(d.format);
@@ -13318,7 +13366,7 @@ function bdAnalyze(d){const cm=d.cards.filter(e=>e.sec==='commander').map(e=>e.n
   LAB.text=bdText(d);LAB.commander=cm[0]||'';LAB.commander2=cm[1]||'';LAB.format=d.format||'Auto';LAB.name=d.name||'';LAB.deckId=null;LAB.A=null;go('lab');setTimeout(()=>{try{labAnalyze()}catch(e){}},60)}
 
 /* ---------------------------------------------------------------- save to Collection (and so the Deck Lab library) */
-function bdSaveDialog(){const d=bdCur();const owned=ownedMap();
+function bdSaveDialog(){const d=bdCur();const owned=ownedMap();BDV.used=bdUsedElsewhere(d);
   const deckCards=d.cards.filter(e=>e.sec!=='maybe');if(!deckCards.length){toast('Add some cards first.',true);return}
   const unresolved=deckCards.filter(e=>!bdCardOf(e));
   const rows=deckCards.map(e=>({e,own:bdOwned(e,owned),have:bdHave(e,owned)}));
@@ -13407,10 +13455,10 @@ function bdPickVer(e){bdHideHover();HGPrint.pick({name:e.name,id:e.id,finish:e.f
 
 /* ---------------------------------------------------------------- painting */
 function bdView(){bdLoad();bdInstallDnd();const root=h('div',{id:'bd-root',class:'bd-page'});setTimeout(()=>{bdPaint();bdResolve(bdCur()).then(ch=>{if(ch)bdPaint()})},0);return root}
-function bdPaint(){const root=$('#bd-root');if(!root)return;bdHideHover();const d=bdCur();const fm=HGFmt.get(d.format);const owned=ownedMap();
+function bdPaint(){const root=$('#bd-root');if(!root)return;bdHideHover();const d=bdCur();const fm=HGFmt.get(d.format);const owned=ownedMap();BDV.used=bdUsedElsewhere(d);
   const keepFocus=document.activeElement&&document.activeElement.id;const scrollY=window.scrollY;
   root.innerHTML='';
-  for(const e of d.cards){e.__c=bdCardOf(e);e.__own=bdOwned(e,owned)}
+  for(const e of d.cards){e.__c=bdCardOf(e);e.__own=bdOwned(e,owned);e.__tot=bdTotal(e,owned);e.__have=bdHave(e,owned)}
   const ci=bdCI(d);
   /* ---- head ---- */
   const nameIn=h('input',{type:'text',class:'bd-name',value:d.name||'',placeholder:'Untitled deck','aria-label':'Deck name',onchange:ev=>{d.name=ev.target.value.trim();bdTouch()}});
@@ -13527,8 +13575,9 @@ function bdSection(d,sec,label,es,allN,ci,fm){
     wrap.append(gEl)}
   sect.append(wrap);return sect}
 
-function bdOwnBtn(e){const lbl=e.__own?'Owned':'Not owned';
-  return h('button',{type:'button',class:'bd-own'+(e.__own?' on':'')+(e.own!=null?' manual':''),role:'checkbox','aria-checked':String(!!e.__own),title:e.__own?'Owned'+(e.own==null?' (from your collection)':' (you marked it)')+'. Tap to mark not owned.':'Not owned'+(e.own==null?'':' (you marked it)')+'. Tap to mark owned.','aria-label':lbl+': '+e.name,
+function bdOwnBtn(e){const lbl=e.__own?'Owned':'Not owned';const tot=e.__tot||0,free=e.__have||0;
+  const busy=!e.__own&&e.own==null&&tot>0&&free<e.qty?' You own '+tot+', but '+(tot-free===1?'that copy is':(tot-free)+' of them are')+' already in your other decks.':'';
+  return h('button',{type:'button',class:'bd-own'+(e.__own?' on':'')+(e.own!=null?' manual':'')+(busy?' busy':''),role:'checkbox','aria-checked':String(!!e.__own),title:(e.__own?'Owned'+(e.own==null?' (from your collection)':' (you marked it)')+'. Tap to mark not owned.':'Not owned'+(e.own==null?'':' (you marked it)')+'.'+busy+' Tap to mark owned.'),'aria-label':lbl+': '+e.name+(busy?', copies in other decks':''),
     onclick:ev=>{ev.stopPropagation();bdSet(e,x=>{x.own=!x.__own})}},icon('check'))}
 function bdQty(d,e){const can=e.sec!=='commander';
   return h('div',{class:'bd-qty'},can?h('button',{type:'button',class:'bd-q','aria-label':'One less '+e.name,onclick:ev=>{ev.stopPropagation();if(e.qty<=1)bdRemove(e);else bdSet(e,x=>{x.qty--})}},'−'):null,
@@ -13633,6 +13682,7 @@ MODULES.build={render:bdView,leave(){bdHideHover();document.querySelectorAll('.b
 .bd-own svg{width:15px;height:15px;stroke:transparent;fill:none;stroke-width:3}
 .bd-own.on{background:var(--good);border-color:var(--good)}.bd-own.on svg{stroke:#000}
 .bd-own.manual{box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 55%,transparent)}
+.bd-own.busy{border-style:dashed;border-color:var(--gold)}
 .bd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--bd-w),1fr));gap:12px}
 .bd-sz-s{--bd-w:112px}.bd-sz-m{--bd-w:156px}.bd-sz-l{--bd-w:220px}
 .bd-v-stacks .bd-groups{grid-template-columns:repeat(auto-fill,minmax(var(--bd-w),1fr));align-items:start}
