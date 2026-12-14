@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "PMdGY4gcBVE",
+      "title": "Gibbon's Card of the Day | Sundering Titan | Episode 351 | #MTG",
+      "published": "2026-12-14T06:00:11+00:00",
+      "url": "https://www.youtube.com/watch?v=PMdGY4gcBVE",
+      "image": "https://i.ytimg.com/vi/PMdGY4gcBVE/hqdefault.jpg"
+    },
+    {
       "id": "QemHNz-1KB8",
       "title": "Unbans Incoming? | Commander Announcement Predictions | Hidden Gibbon Discussion",
       "published": "2026-12-13T20:00:35+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-12-10T18:00:30+00:00",
       "url": "https://www.youtube.com/watch?v=KL6TYR0zD1I",
       "image": "https://i.ytimg.com/vi/KL6TYR0zD1I/hqdefault.jpg"
-    },
-    {
-      "id": "jB_5XRw-A8E",
-      "title": "The Borg Queen | Gibbon's Commander of the Day | #MTG #EDH #Commander",
-      "published": "2026-12-10T18:00:13+00:00",
-      "url": "https://www.youtube.com/watch?v=jB_5XRw-A8E",
-      "image": "https://i.ytimg.com/vi/jB_5XRw-A8E/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-13T21:58:03.193697+00:00"
+  "updated_at": "2026-12-14T14:33:32.493639+00:00"
 }
