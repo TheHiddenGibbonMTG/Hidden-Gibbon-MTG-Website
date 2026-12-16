@@ -1,6 +1,34 @@
 {
   "videos": [
     {
+      "id": "CZdPiCmnxR8",
+      "title": "Gibbon's Card of the Day | Porphyry Nodes | Episode 353 | #MTG",
+      "published": "2026-12-16T06:00:22+00:00",
+      "url": "https://www.youtube.com/watch?v=CZdPiCmnxR8",
+      "image": "https://i.ytimg.com/vi/CZdPiCmnxR8/hqdefault.jpg"
+    },
+    {
+      "id": "hvELbkIt89w",
+      "title": "My Top 5 Commanders of 2026 | Hidden Gibbon Discussion",
+      "published": "2026-12-15T23:00:20+00:00",
+      "url": "https://www.youtube.com/watch?v=hvELbkIt89w",
+      "image": "https://i.ytimg.com/vi/hvELbkIt89w/hqdefault.jpg"
+    },
+    {
+      "id": "G5NWKe1vo64",
+      "title": "Griselbrand | Gibbon's Commander of the Day | #MTG #EDH #Commander",
+      "published": "2026-12-15T18:00:26+00:00",
+      "url": "https://www.youtube.com/watch?v=G5NWKe1vo64",
+      "image": "https://i.ytimg.com/vi/G5NWKe1vo64/hqdefault.jpg"
+    },
+    {
+      "id": "3nTH_OV0ia0",
+      "title": "Griselbrand | Reanimator Combo | MTG Commander Deck Tech | Episode 280",
+      "published": "2026-12-15T18:00:02+00:00",
+      "url": "https://www.youtube.com/watch?v=3nTH_OV0ia0",
+      "image": "https://i.ytimg.com/vi/3nTH_OV0ia0/hqdefault.jpg"
+    },
+    {
       "id": "t49Vf5_JgUI",
       "title": "Gibbon's Card of the Day | Griselbrand | Episode 352 | #MTG",
       "published": "2026-12-15T06:00:35+00:00",
@@ -76,36 +104,8 @@
       "published": "2026-12-12T18:00:26+00:00",
       "url": "https://www.youtube.com/watch?v=y5t9eP3hIBM",
       "image": "https://i.ytimg.com/vi/y5t9eP3hIBM/hqdefault.jpg"
-    },
-    {
-      "id": "Iysp3xNooPY",
-      "title": "Phenax, God of Deception | Mill, Control, Combo | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-12T18:00:23+00:00",
-      "url": "https://www.youtube.com/watch?v=Iysp3xNooPY",
-      "image": "https://i.ytimg.com/vi/Iysp3xNooPY/hqdefault.jpg"
-    },
-    {
-      "id": "0gwulE83nFM",
-      "title": "Gibbon's Card of the Day | Shallow Grave | Episode 349 | #MTG",
-      "published": "2026-12-12T06:00:36+00:00",
-      "url": "https://www.youtube.com/watch?v=0gwulE83nFM",
-      "image": "https://i.ytimg.com/vi/0gwulE83nFM/hqdefault.jpg"
-    },
-    {
-      "id": "DH7QeUe-xyM",
-      "title": "Magic for the Working Class | Vraska, Soul of Stone | $95 | #MTG #EDH #BudgetCommander",
-      "published": "2026-12-11T23:00:20+00:00",
-      "url": "https://www.youtube.com/watch?v=DH7QeUe-xyM",
-      "image": "https://i.ytimg.com/vi/DH7QeUe-xyM/hqdefault.jpg"
-    },
-    {
-      "id": "O0vP4zuN8EU",
-      "title": "Vraska, Soul of Stone | $95 Budget Build | MTG for the Working Class | Viewer Request",
-      "published": "2026-12-11T23:00:13+00:00",
-      "url": "https://www.youtube.com/watch?v=O0vP4zuN8EU",
-      "image": "https://i.ytimg.com/vi/O0vP4zuN8EU/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-15T14:12:09.185123+00:00"
+  "updated_at": "2026-12-16T08:43:25.472988+00:00"
 }
