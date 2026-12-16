@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "Gvw7_gavruo",
+      "title": "Miss Highwater | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-16T18:00:38+00:00",
+      "url": "https://www.youtube.com/watch?v=Gvw7_gavruo",
+      "image": "https://i.ytimg.com/vi/Gvw7_gavruo/hqdefault.jpg"
+    },
+    {
+      "id": "3VVQox9jVsg",
+      "title": "Miss Highwater | Group hug, Group Slug | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-16T18:00:06+00:00",
+      "url": "https://www.youtube.com/watch?v=3VVQox9jVsg",
+      "image": "https://i.ytimg.com/vi/3VVQox9jVsg/hqdefault.jpg"
+    },
+    {
       "id": "CZdPiCmnxR8",
       "title": "Gibbon's Card of the Day | Porphyry Nodes | Episode 353 | #MTG",
       "published": "2026-12-16T06:00:22+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-13T18:00:12+00:00",
       "url": "https://www.youtube.com/watch?v=jixFdMGH8VQ",
       "image": "https://i.ytimg.com/vi/jixFdMGH8VQ/hqdefault.jpg"
-    },
-    {
-      "id": "TrXXY_EEbGQ",
-      "title": "Gibbon's Card of the Day | Arjun, the Shifting Flame | Episode 350 | #MTG",
-      "published": "2026-12-13T06:00:26+00:00",
-      "url": "https://www.youtube.com/watch?v=TrXXY_EEbGQ",
-      "image": "https://i.ytimg.com/vi/TrXXY_EEbGQ/hqdefault.jpg"
-    },
-    {
-      "id": "y5t9eP3hIBM",
-      "title": "Phenax, God of Deception | Gibbon's Commander of the Day | Viewer Request",
-      "published": "2026-12-12T18:00:26+00:00",
-      "url": "https://www.youtube.com/watch?v=y5t9eP3hIBM",
-      "image": "https://i.ytimg.com/vi/y5t9eP3hIBM/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-16T08:43:25.472988+00:00"
+  "updated_at": "2026-12-16T21:15:24.854762+00:00"
 }
