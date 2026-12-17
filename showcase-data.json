@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "WsmbU85M_mc",
+      "title": "Zhuladok, Void Gorger | Gibbon's Commander of the Day | #MTG #EDH #Commander",
+      "published": "2026-12-17T18:00:24+00:00",
+      "url": "https://www.youtube.com/watch?v=WsmbU85M_mc",
+      "image": "https://i.ytimg.com/vi/WsmbU85M_mc/hqdefault.jpg"
+    },
+    {
+      "id": "Hx6WcOdPMBA",
+      "title": "Zhulodok, Void Gorger | Cascade, Eldrazi | MTG Commander Deck Tech | Episode 281",
+      "published": "2026-12-17T18:00:03+00:00",
+      "url": "https://www.youtube.com/watch?v=Hx6WcOdPMBA",
+      "image": "https://i.ytimg.com/vi/Hx6WcOdPMBA/hqdefault.jpg"
+    },
+    {
       "id": "pPX7-MdyuXc",
       "title": "Gibbon's Card of the Day | Echoing Courage | Episode 354 | #MTG",
       "published": "2026-12-17T06:00:25+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-14T06:00:11+00:00",
       "url": "https://www.youtube.com/watch?v=PMdGY4gcBVE",
       "image": "https://i.ytimg.com/vi/PMdGY4gcBVE/hqdefault.jpg"
-    },
-    {
-      "id": "QemHNz-1KB8",
-      "title": "Unbans Incoming? | Commander Announcement Predictions | Hidden Gibbon Discussion",
-      "published": "2026-12-13T20:00:35+00:00",
-      "url": "https://www.youtube.com/watch?v=QemHNz-1KB8",
-      "image": "https://i.ytimg.com/vi/QemHNz-1KB8/hqdefault.jpg"
-    },
-    {
-      "id": "xuhNfIcVniE",
-      "title": "Estird, the Masked | Auras, Stax | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-13T18:00:14+00:00",
-      "url": "https://www.youtube.com/watch?v=xuhNfIcVniE",
-      "image": "https://i.ytimg.com/vi/xuhNfIcVniE/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-17T13:30:40.074600+00:00"
+  "updated_at": "2026-12-17T22:16:33.263358+00:00"
 }
