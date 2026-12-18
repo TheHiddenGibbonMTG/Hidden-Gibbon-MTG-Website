@@ -1,6 +1,27 @@
 {
   "videos": [
     {
+      "id": "KpjiCV9jRSY",
+      "title": "In Defense of Blood Moon | Hidden Gibbon Discussion",
+      "published": "2026-12-18T22:00:18+00:00",
+      "url": "https://www.youtube.com/watch?v=KpjiCV9jRSY",
+      "image": "https://i.ytimg.com/vi/KpjiCV9jRSY/hqdefault.jpg"
+    },
+    {
+      "id": "yf8AmYVOaso",
+      "title": "The Ancient One | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-18T19:00:38+00:00",
+      "url": "https://www.youtube.com/watch?v=yf8AmYVOaso",
+      "image": "https://i.ytimg.com/vi/yf8AmYVOaso/hqdefault.jpg"
+    },
+    {
+      "id": "NsJK65-qoV8",
+      "title": "The Ancient One | Mill, Reanimator | MTG Commander Deck Tech | Viewer request",
+      "published": "2026-12-18T19:00:08+00:00",
+      "url": "https://www.youtube.com/watch?v=NsJK65-qoV8",
+      "image": "https://i.ytimg.com/vi/NsJK65-qoV8/hqdefault.jpg"
+    },
+    {
       "id": "jQZJq-PHgLc",
       "title": "Gibbon's Card of the Day | Spell Pierce | Episode 355 | #MTG",
       "published": "2026-12-18T06:00:33+00:00",
@@ -83,29 +104,8 @@
       "published": "2026-12-14T23:00:06+00:00",
       "url": "https://www.youtube.com/watch?v=tdizQ0iJWa8",
       "image": "https://i.ytimg.com/vi/tdizQ0iJWa8/hqdefault.jpg"
-    },
-    {
-      "id": "yNKNgYPxsCM",
-      "title": "Myra, the Magnificent  | $48 Budget Build | MTG for the Working Class | Viewer Request",
-      "published": "2026-12-14T23:00:05+00:00",
-      "url": "https://www.youtube.com/watch?v=yNKNgYPxsCM",
-      "image": "https://i.ytimg.com/vi/yNKNgYPxsCM/hqdefault.jpg"
-    },
-    {
-      "id": "nkb4CWcv15g",
-      "title": "Gev, Scaled Scorch | Goblins, Aggro | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-14T18:00:31+00:00",
-      "url": "https://www.youtube.com/watch?v=nkb4CWcv15g",
-      "image": "https://i.ytimg.com/vi/nkb4CWcv15g/hqdefault.jpg"
-    },
-    {
-      "id": "0BNy9UT3l0Q",
-      "title": "Gibbon's Commander of the Day | Gev, Scale Scorched | Viewer Request | #MTG #EDH #Commander",
-      "published": "2026-12-14T18:00:02+00:00",
-      "url": "https://www.youtube.com/watch?v=0BNy9UT3l0Q",
-      "image": "https://i.ytimg.com/vi/0BNy9UT3l0Q/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-18T13:03:30.891335+00:00"
+  "updated_at": "2026-12-18T22:12:46.366665+00:00"
 }
