@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "jQZJq-PHgLc",
+      "title": "Gibbon's Card of the Day | Spell Pierce | Episode 355 | #MTG",
+      "published": "2026-12-18T06:00:33+00:00",
+      "url": "https://www.youtube.com/watch?v=jQZJq-PHgLc",
+      "image": "https://i.ytimg.com/vi/jQZJq-PHgLc/hqdefault.jpg"
+    },
+    {
       "id": "WsmbU85M_mc",
       "title": "Zhuladok, Void Gorger | Gibbon's Commander of the Day | #MTG #EDH #Commander",
       "published": "2026-12-17T18:00:24+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-12-14T18:00:02+00:00",
       "url": "https://www.youtube.com/watch?v=0BNy9UT3l0Q",
       "image": "https://i.ytimg.com/vi/0BNy9UT3l0Q/hqdefault.jpg"
-    },
-    {
-      "id": "PMdGY4gcBVE",
-      "title": "Gibbon's Card of the Day | Sundering Titan | Episode 351 | #MTG",
-      "published": "2026-12-14T06:00:11+00:00",
-      "url": "https://www.youtube.com/watch?v=PMdGY4gcBVE",
-      "image": "https://i.ytimg.com/vi/PMdGY4gcBVE/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-18T05:39:02.260507+00:00"
+  "updated_at": "2026-12-18T13:03:30.891335+00:00"
 }
