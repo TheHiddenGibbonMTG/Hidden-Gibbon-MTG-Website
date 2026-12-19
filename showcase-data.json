@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "IGWWchplhEg",
+      "title": "Koth, the Geomancer | Gibbon's Commander of the Day | #MTG #EDH #Commander",
+      "published": "2026-12-19T19:00:36+00:00",
+      "url": "https://www.youtube.com/watch?v=IGWWchplhEg",
+      "image": "https://i.ytimg.com/vi/IGWWchplhEg/hqdefault.jpg"
+    },
+    {
+      "id": "x0G0v-W3Kt4",
+      "title": "Koth, the Geomancer | Landfall, Ping | MTG Commander Deck Tech | Episode 282",
+      "published": "2026-12-19T18:00:29+00:00",
+      "url": "https://www.youtube.com/watch?v=x0G0v-W3Kt4",
+      "image": "https://i.ytimg.com/vi/x0G0v-W3Kt4/hqdefault.jpg"
+    },
+    {
       "id": "J8ilNOYZ-xs",
       "title": "Gibbon's Card of the Day | Aura Blast | Episode 356 | #MTG",
       "published": "2026-12-19T06:00:35+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-16T06:00:22+00:00",
       "url": "https://www.youtube.com/watch?v=CZdPiCmnxR8",
       "image": "https://i.ytimg.com/vi/CZdPiCmnxR8/hqdefault.jpg"
-    },
-    {
-      "id": "hvELbkIt89w",
-      "title": "My Top 5 Commanders of 2026 | Hidden Gibbon Discussion",
-      "published": "2026-12-15T23:00:20+00:00",
-      "url": "https://www.youtube.com/watch?v=hvELbkIt89w",
-      "image": "https://i.ytimg.com/vi/hvELbkIt89w/hqdefault.jpg"
-    },
-    {
-      "id": "G5NWKe1vo64",
-      "title": "Griselbrand | Gibbon's Commander of the Day | #MTG #EDH #Commander",
-      "published": "2026-12-15T18:00:26+00:00",
-      "url": "https://www.youtube.com/watch?v=G5NWKe1vo64",
-      "image": "https://i.ytimg.com/vi/G5NWKe1vo64/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-19T12:33:56.482218+00:00"
+  "updated_at": "2026-12-19T21:30:02.783918+00:00"
 }
