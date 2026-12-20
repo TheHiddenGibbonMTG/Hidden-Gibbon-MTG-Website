@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "D-Qu1G1Chzo",
+      "title": "Gibbon's Card of the Day | Necromancer's Covenant | Episode 357 | #MTG",
+      "published": "2026-12-20T06:00:00+00:00",
+      "url": "https://www.youtube.com/watch?v=D-Qu1G1Chzo",
+      "image": "https://i.ytimg.com/vi/D-Qu1G1Chzo/hqdefault.jpg"
+    },
+    {
       "id": "IGWWchplhEg",
       "title": "Koth, the Geomancer | Gibbon's Commander of the Day | #MTG #EDH #Commander",
       "published": "2026-12-19T19:00:36+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-12-16T18:00:06+00:00",
       "url": "https://www.youtube.com/watch?v=3VVQox9jVsg",
       "image": "https://i.ytimg.com/vi/3VVQox9jVsg/hqdefault.jpg"
-    },
-    {
-      "id": "CZdPiCmnxR8",
-      "title": "Gibbon's Card of the Day | Porphyry Nodes | Episode 353 | #MTG",
-      "published": "2026-12-16T06:00:22+00:00",
-      "url": "https://www.youtube.com/watch?v=CZdPiCmnxR8",
-      "image": "https://i.ytimg.com/vi/CZdPiCmnxR8/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-20T05:21:07.931302+00:00"
+  "updated_at": "2026-12-20T12:39:45.373109+00:00"
 }
