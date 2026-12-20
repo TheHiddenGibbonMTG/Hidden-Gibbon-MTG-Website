@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "Kq6aou3RIJY",
+      "title": "Grand Arbiter Augustin IV | Stax, MLD | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-20T18:00:31+00:00",
+      "url": "https://www.youtube.com/watch?v=Kq6aou3RIJY",
+      "image": "https://i.ytimg.com/vi/Kq6aou3RIJY/hqdefault.jpg"
+    },
+    {
+      "id": "JbHuSCQqWVA",
+      "title": "Grand Arbiter Augustin IV | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-20T18:00:00+00:00",
+      "url": "https://www.youtube.com/watch?v=JbHuSCQqWVA",
+      "image": "https://i.ytimg.com/vi/JbHuSCQqWVA/hqdefault.jpg"
+    },
+    {
       "id": "D-Qu1G1Chzo",
       "title": "Gibbon's Card of the Day | Necromancer's Covenant | Episode 357 | #MTG",
       "published": "2026-12-20T06:00:00+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-17T06:00:25+00:00",
       "url": "https://www.youtube.com/watch?v=pPX7-MdyuXc",
       "image": "https://i.ytimg.com/vi/pPX7-MdyuXc/hqdefault.jpg"
-    },
-    {
-      "id": "Gvw7_gavruo",
-      "title": "Miss Highwater | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
-      "published": "2026-12-16T18:00:38+00:00",
-      "url": "https://www.youtube.com/watch?v=Gvw7_gavruo",
-      "image": "https://i.ytimg.com/vi/Gvw7_gavruo/hqdefault.jpg"
-    },
-    {
-      "id": "3VVQox9jVsg",
-      "title": "Miss Highwater | Group hug, Group Slug | MTG Commander Deck Tech | Viewer Request",
-      "published": "2026-12-16T18:00:06+00:00",
-      "url": "https://www.youtube.com/watch?v=3VVQox9jVsg",
-      "image": "https://i.ytimg.com/vi/3VVQox9jVsg/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-20T12:39:45.373109+00:00"
+  "updated_at": "2026-12-20T21:47:20.619454+00:00"
 }
