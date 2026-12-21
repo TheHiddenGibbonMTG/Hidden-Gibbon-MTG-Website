@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "_r09P1nJT44",
+      "title": "Gibbon's Card of the Day | Sol Ring | Episode 358",
+      "published": "2026-12-21T06:00:11+00:00",
+      "url": "https://www.youtube.com/watch?v=_r09P1nJT44",
+      "image": "https://i.ytimg.com/vi/_r09P1nJT44/hqdefault.jpg"
+    },
+    {
       "id": "jFF7be2kbuE",
       "title": "The Elephant in the Room.... Sol Ring | Hidden Gibbon Discussion",
       "published": "2026-12-20T22:00:40+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-12-17T18:00:24+00:00",
       "url": "https://www.youtube.com/watch?v=WsmbU85M_mc",
       "image": "https://i.ytimg.com/vi/WsmbU85M_mc/hqdefault.jpg"
-    },
-    {
-      "id": "Hx6WcOdPMBA",
-      "title": "Zhulodok, Void Gorger | Cascade, Eldrazi | MTG Commander Deck Tech | Episode 281",
-      "published": "2026-12-17T18:00:03+00:00",
-      "url": "https://www.youtube.com/watch?v=Hx6WcOdPMBA",
-      "image": "https://i.ytimg.com/vi/Hx6WcOdPMBA/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-21T05:55:38.438392+00:00"
+  "updated_at": "2026-12-21T15:50:16.382305+00:00"
 }
