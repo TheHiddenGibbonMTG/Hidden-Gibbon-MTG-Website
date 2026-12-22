@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "v4KX6R85oKQ",
+      "title": "Kira Nerys, Firebrand | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-22T18:00:33+00:00",
+      "url": "https://www.youtube.com/watch?v=v4KX6R85oKQ",
+      "image": "https://i.ytimg.com/vi/v4KX6R85oKQ/hqdefault.jpg"
+    },
+    {
+      "id": "vT4W-b6jKsM",
+      "title": "Kira Nerys, Firebrand | Attacks, Aggro | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-22T18:00:30+00:00",
+      "url": "https://www.youtube.com/watch?v=vT4W-b6jKsM",
+      "image": "https://i.ytimg.com/vi/vT4W-b6jKsM/hqdefault.jpg"
+    },
+    {
       "id": "pdWP1w6HpnM",
       "title": "Gibbon's Card of the Day | Retether | Episode 359 | #MTG",
       "published": "2026-12-22T06:00:15+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-19T01:00:06+00:00",
       "url": "https://www.youtube.com/watch?v=SayN5TRaWjQ",
       "image": "https://i.ytimg.com/vi/SayN5TRaWjQ/hqdefault.jpg"
-    },
-    {
-      "id": "KpjiCV9jRSY",
-      "title": "In Defense of Blood Moon | Hidden Gibbon Discussion",
-      "published": "2026-12-18T22:00:18+00:00",
-      "url": "https://www.youtube.com/watch?v=KpjiCV9jRSY",
-      "image": "https://i.ytimg.com/vi/KpjiCV9jRSY/hqdefault.jpg"
-    },
-    {
-      "id": "yf8AmYVOaso",
-      "title": "The Ancient One | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
-      "published": "2026-12-18T19:00:38+00:00",
-      "url": "https://www.youtube.com/watch?v=yf8AmYVOaso",
-      "image": "https://i.ytimg.com/vi/yf8AmYVOaso/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-22T14:23:52.736374+00:00"
+  "updated_at": "2026-12-22T23:20:44.409474+00:00"
 }
