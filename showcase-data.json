@@ -1,6 +1,13 @@
 {
   "videos": [
     {
+      "id": "pdWP1w6HpnM",
+      "title": "Gibbon's Card of the Day | Retether | Episode 359 | #MTG",
+      "published": "2026-12-22T06:00:15+00:00",
+      "url": "https://www.youtube.com/watch?v=pdWP1w6HpnM",
+      "image": "https://i.ytimg.com/vi/pdWP1w6HpnM/hqdefault.jpg"
+    },
+    {
       "id": "5LfgGlFYZFI",
       "title": "Sheoldred, the Apocalypse | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
       "published": "2026-12-21T18:00:33+00:00",
@@ -97,15 +104,8 @@
       "published": "2026-12-18T19:00:38+00:00",
       "url": "https://www.youtube.com/watch?v=yf8AmYVOaso",
       "image": "https://i.ytimg.com/vi/yf8AmYVOaso/hqdefault.jpg"
-    },
-    {
-      "id": "NsJK65-qoV8",
-      "title": "The Ancient One | Mill, Reanimator | MTG Commander Deck Tech | Viewer request",
-      "published": "2026-12-18T19:00:08+00:00",
-      "url": "https://www.youtube.com/watch?v=NsJK65-qoV8",
-      "image": "https://i.ytimg.com/vi/NsJK65-qoV8/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-22T00:50:12.484738+00:00"
+  "updated_at": "2026-12-22T14:23:52.736374+00:00"
 }
