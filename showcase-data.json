@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "5LfgGlFYZFI",
+      "title": "Sheoldred, the Apocalypse | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-21T18:00:33+00:00",
+      "url": "https://www.youtube.com/watch?v=5LfgGlFYZFI",
+      "image": "https://i.ytimg.com/vi/5LfgGlFYZFI/hqdefault.jpg"
+    },
+    {
+      "id": "ZpoZm3g7jJQ",
+      "title": "Sheoldred, the Apocalypse | Discard, Group Slug | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-21T18:00:24+00:00",
+      "url": "https://www.youtube.com/watch?v=ZpoZm3g7jJQ",
+      "image": "https://i.ytimg.com/vi/ZpoZm3g7jJQ/hqdefault.jpg"
+    },
+    {
       "id": "_r09P1nJT44",
       "title": "Gibbon's Card of the Day | Sol Ring | Episode 358",
       "published": "2026-12-21T06:00:11+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-18T19:00:08+00:00",
       "url": "https://www.youtube.com/watch?v=NsJK65-qoV8",
       "image": "https://i.ytimg.com/vi/NsJK65-qoV8/hqdefault.jpg"
-    },
-    {
-      "id": "jQZJq-PHgLc",
-      "title": "Gibbon's Card of the Day | Spell Pierce | Episode 355 | #MTG",
-      "published": "2026-12-18T06:00:33+00:00",
-      "url": "https://www.youtube.com/watch?v=jQZJq-PHgLc",
-      "image": "https://i.ytimg.com/vi/jQZJq-PHgLc/hqdefault.jpg"
-    },
-    {
-      "id": "WsmbU85M_mc",
-      "title": "Zhuladok, Void Gorger | Gibbon's Commander of the Day | #MTG #EDH #Commander",
-      "published": "2026-12-17T18:00:24+00:00",
-      "url": "https://www.youtube.com/watch?v=WsmbU85M_mc",
-      "image": "https://i.ytimg.com/vi/WsmbU85M_mc/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-21T15:50:16.382305+00:00"
+  "updated_at": "2026-12-22T00:50:12.484738+00:00"
 }
