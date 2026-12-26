@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "34wFnjtMx3s",
+      "title": "Kira Nerys, Firebrand | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-26T18:00:25+00:00",
+      "url": "https://www.youtube.com/watch?v=34wFnjtMx3s",
+      "image": "https://i.ytimg.com/vi/34wFnjtMx3s/hqdefault.jpg"
+    },
+    {
+      "id": "lIvKAJ256CQ",
+      "title": "Jenson Carthalion, Druid Exile | Tokens, WUBRG | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-26T18:00:06+00:00",
+      "url": "https://www.youtube.com/watch?v=lIvKAJ256CQ",
+      "image": "https://i.ytimg.com/vi/lIvKAJ256CQ/hqdefault.jpg"
+    },
+    {
       "id": "r8MEh2QnUG0",
       "title": "Gibbon's Card of the Day | Sneak Attack | Episode 360 | #MTG",
       "published": "2026-12-23T06:00:28+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-19T18:00:29+00:00",
       "url": "https://www.youtube.com/watch?v=x0G0v-W3Kt4",
       "image": "https://i.ytimg.com/vi/x0G0v-W3Kt4/hqdefault.jpg"
-    },
-    {
-      "id": "J8ilNOYZ-xs",
-      "title": "Gibbon's Card of the Day | Aura Blast | Episode 356 | #MTG",
-      "published": "2026-12-19T06:00:35+00:00",
-      "url": "https://www.youtube.com/watch?v=J8ilNOYZ-xs",
-      "image": "https://i.ytimg.com/vi/J8ilNOYZ-xs/hqdefault.jpg"
-    },
-    {
-      "id": "IJ5SDGvs91s",
-      "title": "Jhoira of the Ghitu | $93 Budget Build | MTG for the Working Class | Viewer Request",
-      "published": "2026-12-19T01:00:12+00:00",
-      "url": "https://www.youtube.com/watch?v=IJ5SDGvs91s",
-      "image": "https://i.ytimg.com/vi/IJ5SDGvs91s/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-26T13:28:36.239352+00:00"
+  "updated_at": "2026-12-26T22:06:22.299273+00:00"
 }
