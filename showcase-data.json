@@ -1,6 +1,20 @@
 {
   "videos": [
     {
+      "id": "j7vGPXd3FUQ",
+      "title": "Thranduil, the Elvenking | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-27T18:00:18+00:00",
+      "url": "https://www.youtube.com/watch?v=j7vGPXd3FUQ",
+      "image": "https://i.ytimg.com/vi/j7vGPXd3FUQ/hqdefault.jpg"
+    },
+    {
+      "id": "8uj1V9wjBgk",
+      "title": "Thranduil, the Elvenking | Elves, Combo | MTG Commander Deck Tech | Viewer Request",
+      "published": "2026-12-27T18:00:07+00:00",
+      "url": "https://www.youtube.com/watch?v=8uj1V9wjBgk",
+      "image": "https://i.ytimg.com/vi/8uj1V9wjBgk/hqdefault.jpg"
+    },
+    {
       "id": "IgM0s87YVW0",
       "title": "Gibbon's Card of the Day | Stupefying Touch | Episode 361 | #MTG",
       "published": "2026-12-27T06:00:20+00:00",
@@ -90,22 +104,8 @@
       "published": "2026-12-20T18:00:00+00:00",
       "url": "https://www.youtube.com/watch?v=JbHuSCQqWVA",
       "image": "https://i.ytimg.com/vi/JbHuSCQqWVA/hqdefault.jpg"
-    },
-    {
-      "id": "D-Qu1G1Chzo",
-      "title": "Gibbon's Card of the Day | Necromancer's Covenant | Episode 357 | #MTG",
-      "published": "2026-12-20T06:00:00+00:00",
-      "url": "https://www.youtube.com/watch?v=D-Qu1G1Chzo",
-      "image": "https://i.ytimg.com/vi/D-Qu1G1Chzo/hqdefault.jpg"
-    },
-    {
-      "id": "IGWWchplhEg",
-      "title": "Koth, the Geomancer | Gibbon's Commander of the Day | #MTG #EDH #Commander",
-      "published": "2026-12-19T19:00:36+00:00",
-      "url": "https://www.youtube.com/watch?v=IGWWchplhEg",
-      "image": "https://i.ytimg.com/vi/IGWWchplhEg/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2026-12-27T13:40:33.312094+00:00"
+  "updated_at": "2026-12-27T22:28:51.307695+00:00"
 }
