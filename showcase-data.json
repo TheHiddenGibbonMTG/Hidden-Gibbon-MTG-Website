@@ -1,111 +1,111 @@
 {
   "videos": [
     {
+      "id": "tueJ1GhFH9I",
+      "title": "Avacyn, Angel of Hope | Angels, Go Big | MTG Commander Deck Tech | Viewer Request",
+      "published": "2027-01-02T18:15:27+00:00",
+      "url": "https://www.youtube.com/watch?v=tueJ1GhFH9I",
+      "image": "https://i.ytimg.com/vi/tueJ1GhFH9I/hqdefault.jpg"
+    },
+    {
+      "id": "aSNeJ5wlrWE",
+      "title": "Avacyn, Angel of Hope | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2027-01-02T18:15:05+00:00",
+      "url": "https://www.youtube.com/watch?v=aSNeJ5wlrWE",
+      "image": "https://i.ytimg.com/vi/aSNeJ5wlrWE/hqdefault.jpg"
+    },
+    {
+      "id": "KuIc_zLoXdU",
+      "title": "Gibbon's Card of the Day | Angelfire Ignition | Episode 367 | #MTG",
+      "published": "2027-01-02T06:00:14+00:00",
+      "url": "https://www.youtube.com/watch?v=KuIc_zLoXdU",
+      "image": "https://i.ytimg.com/vi/KuIc_zLoXdU/hqdefault.jpg"
+    },
+    {
       "id": "YP0mZSjiaqA",
       "title": "Aesi, Tyrant of Gyre Strait | $89 Budget Build | MTG for the Working Class | Viewer Request",
-      "published": "",
+      "published": "2027-01-01T23:00:24+00:00",
       "url": "https://www.youtube.com/watch?v=YP0mZSjiaqA",
       "image": "https://i.ytimg.com/vi/YP0mZSjiaqA/hqdefault.jpg"
     },
     {
+      "id": "VsHDaLP2EuM",
+      "title": "Magic for the Working Class | Aesi, Tyrant of Gyre Strait | $89 | #MTG #EDH #BudgetCommander",
+      "published": "2027-01-01T23:00:10+00:00",
+      "url": "https://www.youtube.com/watch?v=VsHDaLP2EuM",
+      "image": "https://i.ytimg.com/vi/VsHDaLP2EuM/hqdefault.jpg"
+    },
+    {
       "id": "ghNXTNIaLtE",
       "title": "Six | Mill, Dredge, Landfall | MTG Commander Deck Tech | Viewer Request | #MTG #EDH #Commander",
-      "published": "",
+      "published": "2027-01-01T19:00:20+00:00",
       "url": "https://www.youtube.com/watch?v=ghNXTNIaLtE",
       "image": "https://i.ytimg.com/vi/ghNXTNIaLtE/hqdefault.jpg"
     },
     {
+      "id": "TdjgKUGxgJI",
+      "title": "Six | Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2027-01-01T19:00:01+00:00",
+      "url": "https://www.youtube.com/watch?v=TdjgKUGxgJI",
+      "image": "https://i.ytimg.com/vi/TdjgKUGxgJI/hqdefault.jpg"
+    },
+    {
+      "id": "ll0XO39A9W0",
+      "title": "Gibbon's Card of the Day | Changing Loyalty | Episode 366 | #MTG",
+      "published": "2027-01-01T06:00:38+00:00",
+      "url": "https://www.youtube.com/watch?v=ll0XO39A9W0",
+      "image": "https://i.ytimg.com/vi/ll0XO39A9W0/hqdefault.jpg"
+    },
+    {
+      "id": "P_Sr261LgI4",
+      "title": "Eriette of the Charmed Apple | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-31T18:15:33+00:00",
+      "url": "https://www.youtube.com/watch?v=P_Sr261LgI4",
+      "image": "https://i.ytimg.com/vi/P_Sr261LgI4/hqdefault.jpg"
+    },
+    {
       "id": "V3vicwg4yHc",
       "title": "Eriette of the Charmed Apple | Goad, Theft | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
+      "published": "2026-12-31T18:15:02+00:00",
       "url": "https://www.youtube.com/watch?v=V3vicwg4yHc",
       "image": "https://i.ytimg.com/vi/V3vicwg4yHc/hqdefault.jpg"
     },
     {
+      "id": "1hUK5lQ2Xks",
+      "title": "Gibbon's Card of the Day | Arasta of the Endless Web | Episode 365 | #MTG",
+      "published": "2026-12-31T06:00:34+00:00",
+      "url": "https://www.youtube.com/watch?v=1hUK5lQ2Xks",
+      "image": "https://i.ytimg.com/vi/1hUK5lQ2Xks/hqdefault.jpg"
+    },
+    {
       "id": "Qf6Jrrj2QdI",
       "title": "Elda, Conjurer of Spectacle | Draw, Tokens | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
+      "published": "2026-12-30T19:00:20+00:00",
       "url": "https://www.youtube.com/watch?v=Qf6Jrrj2QdI",
       "image": "https://i.ytimg.com/vi/Qf6Jrrj2QdI/hqdefault.jpg"
     },
     {
+      "id": "aB-095qmJl0",
+      "title": "Elda, Conjurer of Spectacle | Gibbon's Commander of the Day | Viewer Request | #MTG #EDH #Commander",
+      "published": "2026-12-30T19:00:14+00:00",
+      "url": "https://www.youtube.com/watch?v=aB-095qmJl0",
+      "image": "https://i.ytimg.com/vi/aB-095qmJl0/hqdefault.jpg"
+    },
+    {
+      "id": "xGOE2SLhnco",
+      "title": "Gibbon's Card of the Day | Choice of Damnations | Episode 364 | #MTG",
+      "published": "2026-12-30T06:00:23+00:00",
+      "url": "https://www.youtube.com/watch?v=xGOE2SLhnco",
+      "image": "https://i.ytimg.com/vi/xGOE2SLhnco/hqdefault.jpg"
+    },
+    {
       "id": "0-dGo1THDRo",
       "title": "Sun Quan, Lord of Wu | Draw, Combat Triggers | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
+      "published": "2026-12-29T20:00:39+00:00",
       "url": "https://www.youtube.com/watch?v=0-dGo1THDRo",
       "image": "https://i.ytimg.com/vi/0-dGo1THDRo/hqdefault.jpg"
-    },
-    {
-      "id": "-hd8Iduzyf0",
-      "title": "Nissa, Leyline Tamer | $92 Budget Build | MTG for the Working Class | Viewer Request",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=-hd8Iduzyf0",
-      "image": "https://i.ytimg.com/vi/-hd8Iduzyf0/hqdefault.jpg"
-    },
-    {
-      "id": "I6i-GOBtquQ",
-      "title": "Necron Dynasties | Deck Upgrade | Viewer Request",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=I6i-GOBtquQ",
-      "image": "https://i.ytimg.com/vi/I6i-GOBtquQ/hqdefault.jpg"
-    },
-    {
-      "id": "EWvJygzmyuY",
-      "title": "Rule 0 is Failing Commander and the Players | Hidden Gibbon Discussion",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=EWvJygzmyuY",
-      "image": "https://i.ytimg.com/vi/EWvJygzmyuY/hqdefault.jpg"
-    },
-    {
-      "id": "8uj1V9wjBgk",
-      "title": "Thranduil, the Elvenking | Elves, Combo | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=8uj1V9wjBgk",
-      "image": "https://i.ytimg.com/vi/8uj1V9wjBgk/hqdefault.jpg"
-    },
-    {
-      "id": "lIvKAJ256CQ",
-      "title": "Jenson Carthalion, Druid Exile | Tokens, WUBRG | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=lIvKAJ256CQ",
-      "image": "https://i.ytimg.com/vi/lIvKAJ256CQ/hqdefault.jpg"
-    },
-    {
-      "id": "vT4W-b6jKsM",
-      "title": "Kira Nerys, Firebrand | Attacks, Aggro | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=vT4W-b6jKsM",
-      "image": "https://i.ytimg.com/vi/vT4W-b6jKsM/hqdefault.jpg"
-    },
-    {
-      "id": "ZpoZm3g7jJQ",
-      "title": "Sheoldred, the Apocalypse | Discard, Group Slug | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=ZpoZm3g7jJQ",
-      "image": "https://i.ytimg.com/vi/ZpoZm3g7jJQ/hqdefault.jpg"
-    },
-    {
-      "id": "jFF7be2kbuE",
-      "title": "The Elephant in the Room.... Sol Ring | Hidden Gibbon Discussion",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=jFF7be2kbuE",
-      "image": "https://i.ytimg.com/vi/jFF7be2kbuE/hqdefault.jpg"
-    },
-    {
-      "id": "Kq6aou3RIJY",
-      "title": "Grand Arbiter Augustin IV | Stax, MLD | MTG Commander Deck Tech | Viewer Request",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=Kq6aou3RIJY",
-      "image": "https://i.ytimg.com/vi/Kq6aou3RIJY/hqdefault.jpg"
-    },
-    {
-      "id": "x0G0v-W3Kt4",
-      "title": "Koth, the Geomancer | Landfall, Ping | MTG Commander Deck Tech | Episode 282",
-      "published": "",
-      "url": "https://www.youtube.com/watch?v=x0G0v-W3Kt4",
-      "image": "https://i.ytimg.com/vi/x0G0v-W3Kt4/hqdefault.jpg"
     }
   ],
   "decks": [],
-  "updated_at": "2027-01-02T06:49:39.303799+00:00"
+  "updated_at": "2027-01-02T18:36:22.625546+00:00"
 }
